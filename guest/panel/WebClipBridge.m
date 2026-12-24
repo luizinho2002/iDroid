@@ -76,7 +76,7 @@ static NSDictionary *bridgeRequest(NSDictionary *request) {
     setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &timeout, sizeof timeout);
     uint32_t length = htonl((uint32_t)json.length);
     if (!bridgeTransfer(fd, &length, sizeof length, YES) ||
-        !bridgeTransfer(fd, json.mutableBytes, json.length, YES) ||
+        !bridgeTransfer(fd, (void *)json.bytes, json.length, YES) ||
         !bridgeTransfer(fd, &length, sizeof length, NO))
       return nil;
     length = ntohl(length);
@@ -483,7 +483,7 @@ static void importPhotosInPass(void) {
   for (NSString *name in pendingMedia.allKeys) {
     if (![names containsObject:name]) [pendingMedia removeObjectForKey:name];
   }
-  if (ready.isEmpty) return;
+  if (ready.count == 0) return;
   for (NSDictionary *item in ready) [pendingMedia removeObjectForKey:item[@"name"]];
   // Run the sequential performer on the serial photo queue without blocking that queue.
   dispatch_async(photoQueue, ^{ importNextMedia(ready, 0); });
