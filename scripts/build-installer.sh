@@ -70,6 +70,14 @@ xcrun -sdk iphoneos clang -arch arm64e -miphoneos-version-min=16.0 -Os -Wall \
   guest/panel/StatusBar.m -o "$O/idroid-status-bar.dylib"
 codesign -f -s - "$O/idroid-status-bar.dylib"
 
+# SpringBoard's hybrid WebClip bridge: forwards android-app:// clicks to the host and
+# imports newly copied media into Photos. Loaded by ikernel next to idroid-status-bar.dylib.
+xcrun -sdk iphoneos clang -arch arm64e -miphoneos-version-min=27.0 -Os -Wall -fobjc-arc \
+  -dynamiclib -install_name /usr/libexec/idroid-webclip-bridge.dylib \
+  -framework Foundation -framework UIKit -framework Photos \
+  guest/panel/WebClipBridge.m -o "$O/idroid-webclip-bridge.dylib"
+codesign -f -s - "$O/idroid-webclip-bridge.dylib"
+
 # User-session input source for the Mac key bar.
 xcrun -sdk macosx clang -arch arm64 -mmacosx-version-min=14.0 -Os -Wall \
   -framework Carbon -framework CoreFoundation -framework ApplicationServices -framework CoreGraphics \

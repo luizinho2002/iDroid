@@ -52,6 +52,8 @@
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />
     <uses-permission android:name="moe.shizuku.manager.permission.API_V23" />
+    <!-- Hybrid App Store: F-Droid APKs through PackageInstaller/Shizuku. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <queries>
         <package android:name="moe.shizuku.privileged.api" />
@@ -269,6 +271,21 @@
                 <action android:name="android.content.action.DOCUMENTS_PROVIDER" />
             </intent-filter>
         </provider>
+        <!-- Hybrid Módulo 4: Apple App Store-style storefront (F-Droid APKs, DRM-free IPAs,
+             Play Store redirects), opened by its iOS WebClip or as an internal target. -->
+        <activity
+            android:name="com.idroid.hybrid.store.HybridAppStoreActivity"
+            android:exported="false"
+            android:label="App Store"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar"
+            android:windowSoftInputMode="adjustResize|stateHidden"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboardHidden|keyboard|navigation|uiMode|fontScale" />
+        <!-- Read-only content URIs for IPAs downloaded by the store, handed to InstallActivity. -->
+        <provider
+            android:name="com.idroid.hybrid.store.HybridIpaFileProvider"
+            android:authorities="dev.idroid.panel.hybridipa"
+            android:exported="false"
+            android:grantUriPermissions="true" />
         <!-- Hybrid Módulo 3: starts the Unix bridge, WebClips generator and media sync with
              the app process. The provider is not exported and serves no data. -->
         <provider

@@ -120,9 +120,12 @@ public final class HybridWebClipGenerator {
         public final long lastUpdateTime;
         public final String webClipId;
         public final ComponentName launcher;
+        public final String url;
+        public final boolean builtIn;
 
         AppEntry(String packageName, String label, String versionName, long versionCode,
-                 long lastUpdateTime, String webClipId, ComponentName launcher) {
+                 long lastUpdateTime, String webClipId, ComponentName launcher,
+                 String url, boolean builtIn) {
             this.packageName = packageName;
             this.label = label;
             this.versionName = versionName;
@@ -130,6 +133,8 @@ public final class HybridWebClipGenerator {
             this.lastUpdateTime = lastUpdateTime;
             this.webClipId = webClipId;
             this.launcher = launcher;
+            this.url = url;
+            this.builtIn = builtIn;
         }
     }
 
@@ -222,8 +227,9 @@ public final class HybridWebClipGenerator {
             String versionName = packageInfo.versionName == null ? "" : packageInfo.versionName;
             long versionCode = versionCode(packageInfo);
             ComponentName launcher = new ComponentName(pkg, activity.name);
+            String url = HybridUrlRouter.SCHEME + "://" + pkg;
             byPackage.put(pkg, new AppEntry(pkg, displayName, versionName, versionCode,
-                    packageInfo.lastUpdateTime, webClipId(pkg), launcher));
+                    packageInfo.lastUpdateTime, webClipId(pkg), launcher, url, false));
         }
 
         List<AppEntry> apps = new ArrayList<>(byPackage.values());
@@ -232,6 +238,19 @@ public final class HybridWebClipGenerator {
             return byLabel != 0 ? byLabel : a.packageName.compareTo(b.packageName);
         });
         return apps;
+    }
+
+    /**
+     * Built-in WebClip that opens the hybrid App Store inside Android. It is added to every
+     * generated WebClips pass beside the installed launcher apps.
+     */
+    private AppEntry storeEntry() {
+        String pkg = app.getPackageName();
+        String url = HybridUrlRouter.SCHEME + "://" + pkg + "/.store.HybridAppStoreActivity";
+        ComponentName launcher = new ComponentName(
+                pkg, "com.idroid.hybrid.store.HybridAppStoreActivity");
+        return new AppEntry(pkg, "App Store", "", 1L, 0L,
+                WEB_CLIP_PREFIX + "hybridstore", launcher, url, true);
     }
 
     @SuppressWarnings("deprecation")
@@ -253,7 +272,10 @@ public final class HybridWebClipGenerator {
                         System.currentTimeMillis() - startedAt);
             }
 
-            List<AppEntry> apps = listLauncherApps();
+            List<AppEntry> launcherApps = listLauncherApps();
+            List<AppEntry> apps = new ArrayList<>(launcherApps.size() + 1);
+            apps.add(storeEntry());
+            apps.addAll(launcherApps);
             if (!webClips.isDirectory() && !webClips.mkdirs() && !webClips.isDirectory()) {
                 Log.w(TAG, "cannot create WebClips directory " + webClips);
                 return new SyncResult(true, apps.size(), 0, 0, 0, 0, apps.size(),
@@ -337,7 +359,8 @@ public final class HybridWebClipGenerator {
                 && entry.label.equals(old.optString("label", ""))
                 && entry.versionCode == old.optLong("versionCode", Long.MIN_VALUE)
                 && entry.lastUpdateTime == old.optLong("lastUpdateTime", Long.MIN_VALUE)
-                && entry.versionName.equals(old.optString("versionName", ""));
+                && entry.versionName.equals(old.optString("versionName", ""))
+                && entry.url.equals(old.optString("url", ""));
     }
 
     private static boolean putState(JSONObject entries, AppEntry entry) {
@@ -349,6 +372,7 @@ public final class HybridWebClipGenerator {
             state.put("versionCode", entry.versionCode);
             state.put("lastUpdateTime", entry.lastUpdateTime);
             state.put("webClipId", entry.webClipId);
+            state.put("url", entry.url);
             entries.put(entry.webClipId, state);
             return true;
         } catch (JSONException e) {
@@ -358,7 +382,8 @@ public final class HybridWebClipGenerator {
     }
 
     private static String buildInfoPlist(AppEntry entry) {
-        String url = HybridUrlRouter.SCHEME + "://" + entry.packageName;
+        String url = entry.url != null && !entry.url.isEmpty()
+                ? entry.url : HybridUrlRouter.SCHEME + "://" + entry.packageName;
         StringBuilder out = new StringBuilder(512);
         out.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
         out.append("<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" "
@@ -408,6 +433,13 @@ public final class HybridWebClipGenerator {
     }
 
     private Drawable loadIcon(AppEntry entry) {
+        if (entry.builtIn) {
+            try {
+                return pm.getApplicationIcon(entry.packageName);
+            } catch (PackageManager.NameNotFoundException | RuntimeException ignored) {
+                return pm.getDefaultActivityIcon();
+            }
+        }
         Drawable drawable = null;
         try {
             drawable = pm.getActivityIcon(entry.launcher);

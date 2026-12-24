@@ -5,6 +5,7 @@ package com.idroid.hybrid.bridge;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.util.Log;
@@ -69,6 +70,19 @@ public final class HybridUrlRouter {
     /** Launches the package's launcher activity, or its Play Store page when unavailable. */
     public RouteResult open(Context context, String url) {
         String pkg = packageName(url);
+        Intent internal = internalIntent(context, url, pkg);
+        if (internal != null) {
+            internal.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+            try {
+                context.startActivity(internal);
+            } catch (RuntimeException e) {
+                Log.w(TAG, "cannot open internal target for " + url, e);
+                throw new IllegalStateException("cannot open " + pkg + ": " + e.getMessage(), e);
+            }
+            ComponentName component = internal.getComponent();
+            String target = component != null ? component.flattenToShortString() : pkg;
+            return new RouteResult(pkg, target, "activity", false);
+        }
         PackageManager pm = context.getPackageManager();
         Intent launch = pm.getLaunchIntentForPackage(pkg);
         if (launch == null) {
@@ -109,5 +123,41 @@ public final class HybridUrlRouter {
         } catch (RuntimeException e) {
             throw new IllegalStateException("no launcher or store for " + pkg, e);
         }
+    }
+
+    /**
+     * Internal iDroid components addressed by an android-app URL, such as the App Store
+     * WebClip's {@code android-app://dev.idroid.panel/.store.HybridAppStoreActivity}.
+     * The short {@code .store.HybridAppStoreActivity} alias maps to the real class under
+     * {@code com.idroid.hybrid.store}. Only components declared by this app can resolve.
+     */
+    private Intent internalIntent(Context context, String url, String pkg) {
+        String self = context.getPackageName();
+        if (!self.equals(pkg)) return null;
+        Uri uri = Uri.parse(url);
+        String path = uri.getPath();
+        if (path == null) return null;
+        while (path.startsWith("/")) path = path.substring(1);
+        if (path.isEmpty()) return null;
+        String component;
+        if (".store.HybridAppStoreActivity".equals(path)
+                || "store.HybridAppStoreActivity".equals(path)
+                || "store".equals(path)) {
+            component = "com.idroid.hybrid.store.HybridAppStoreActivity";
+        } else if (path.startsWith(".")) {
+            component = self + path;
+        } else if (path.startsWith(self + ".") || path.startsWith("com.idroid.hybrid.")) {
+            component = path;
+        } else {
+            return null;
+        }
+        ComponentName name = new ComponentName(self, component);
+        try {
+            ActivityInfo info = context.getPackageManager().getActivityInfo(name, 0);
+            if (info == null || !self.equals(info.packageName)) return null;
+        } catch (PackageManager.NameNotFoundException | RuntimeException e) {
+            return null;
+        }
+        return new Intent(Intent.ACTION_MAIN).setComponent(name);
     }
 }

@@ -601,16 +601,30 @@ int guest_env(const char* gpath, const char** out) {
     out[n++] = bluetooth::kTransport;
     return n;
   }
-  // Only SpringBoard draws the shared status bar. Keep the stock selection
-  // for islands and 3x screens, and respect explicit developer overrides.
-  if (identity::phone() && identity::display_scale() == 2 &&
-      !strcmp(gpath, "/System/Library/CoreServices/SpringBoard.app/SpringBoard") &&
-      !iokit::has_dynamic_island()) {
+  // Only SpringBoard opens the shared status bar and the WebClip bridge. Keep the stock
+  // status bar selection for islands and 3x screens, and respect explicit developer
+  // overrides; otherwise compose every iDroid dylib that should load in SpringBoard.
+  if (identity::ios() &&
+      !strcmp(gpath, "/System/Library/CoreServices/SpringBoard.app/SpringBoard")) {
     for (int i = 0; i < n; ++i)
       if (std::string_view(out[i]).starts_with("DYLD_INSERT_LIBRARIES=")) return n;
-    char host[path::kMax];
-    if (path::resolve("/usr/libexec/idroid-status-bar.dylib", true, host) == 0 && access(host, R_OK) == 0)
-      out[n++] = "DYLD_INSERT_LIBRARIES=/usr/libexec/idroid-status-bar.dylib";
+    std::string inject;
+    auto add_dylib = [&](const char* guest_path) {
+      char host[path::kMax];
+      if (path::resolve(guest_path, true, host) != 0 || access(host, R_OK) != 0) return;
+      if (!inject.empty()) inject += ':';
+      inject += guest_path;
+    };
+    if (identity::phone() && identity::display_scale() == 2 && !iokit::has_dynamic_island())
+      add_dylib("/usr/libexec/idroid-status-bar.dylib");
+    add_dylib("/usr/libexec/idroid-webclip-bridge.dylib");
+    if (!inject.empty()) {
+      // guest_env's callers copy the returned strings before the next exec; keep the
+      // composed value alive per thread until then.
+      static thread_local std::string springboard_inject;
+      springboard_inject = "DYLD_INSERT_LIBRARIES=" + inject;
+      out[n++] = springboard_inject.c_str();
+    }
   }
   // Only the system Camera needs CameraUI's dual-wide zoom conversion adjusted.
   if (identity::phone() && std::string_view(gpath).ends_with("/Camera.app/Camera")) {

@@ -227,6 +227,7 @@ for daemon in build/guest-installer/idroid-installd build/guest-installer/idroid
               build/camera/idroid-camera-zoom.dylib \
               build/guest-installer/idroid-map-snapshot.dylib build/guest-installer/idroid-sensors.dylib \
               build/guest-installer/idroid-status-bar.dylib \
+              build/guest-installer/idroid-webclip-bridge.dylib \
               build/guest-dns/idroid-dns build/guest-location/idroid-location; do
   if [ -f "$daemon" ]; then
     cp "$daemon" "$O/assets/daemons/"
