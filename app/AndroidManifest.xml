@@ -45,10 +45,30 @@
     <!-- The phone's signal, carrier and network type, for iOS's status bar (CellularLink): asked
          when the user turns it on. -->
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+    <!-- Hybrid bridge media sync: Android Camera Roll and WhatsApp media to iOS Photos/Files. -->
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32" />
     <uses-permission android:name="moe.shizuku.manager.permission.API_V23" />
 
     <queries>
         <package android:name="moe.shizuku.privileged.api" />
+        <package android:name="com.android.vending" />
+        <!-- Hybrid launcher/WebClips enumerate and launch installed Android apps. -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="market" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" />
+        </intent>
     </queries>
 
     <application
@@ -249,5 +269,22 @@
                 <action android:name="android.content.action.DOCUMENTS_PROVIDER" />
             </intent-filter>
         </provider>
+        <!-- Hybrid Módulo 3: starts the Unix bridge, WebClips generator and media sync with
+             the app process. The provider is not exported and serves no data. -->
+        <provider
+            android:name="com.idroid.hybrid.bridge.HybridBridgeProvider"
+            android:authorities="dev.idroid.panel.hybridbridge"
+            android:exported="false" />
+        <!-- Refreshes generated .webclip bundles when Android apps come and go. -->
+        <receiver
+            android:name="com.idroid.hybrid.bridge.HybridPackageReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.PACKAGE_ADDED" />
+                <action android:name="android.intent.action.PACKAGE_REMOVED" />
+                <action android:name="android.intent.action.PACKAGE_REPLACED" />
+                <data android:scheme="package" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>
