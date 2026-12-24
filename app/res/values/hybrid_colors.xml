@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<resources>
+    <color name="hybrid_lock_bg_top">#FF17202E</color>
+    <color name="hybrid_lock_bg_bottom">#FF05070C</color>
+    <color name="hybrid_lock_text">#FFF7F7FA</color>
+    <color name="hybrid_lock_text_dim">#B8FFFFFF</color>
+    <color name="hybrid_lock_card">#A61C1C1F</color>
+    <color name="hybrid_lock_card_stroke">#2EFFFFFF</color>
+    <color name="hybrid_lock_button">#33FFFFFF</color>
+    <color name="hybrid_lock_button_stroke">#3DFFFFFF</color>
+    <color name="hybrid_lock_accent">#FF64D2FF</color>
+</resources>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<resources>
+    <string name="hybrid_notification_listener_label">Tela de bloqueio do iDroid</string>
+    <string name="hybrid_lock_service_channel">Tela de bloqueio</string>
+    <string name="hybrid_lock_service_title">Tela de bloqueio do iDroid pronta</string>
+    <string name="hybrid_lock_service_text">Desbloqueio facial e notificações em espera</string>
+
+    <string name="hybrid_notifications_enable">Ativar notificações</string>
+    <string name="hybrid_notification_count">%1$d notificações</string>
+    <string name="hybrid_notification_more">+%1$d mais</string>
+    <string name="hybrid_notification_now">agora</string>
+    <string name="hybrid_notification_minutes">há %1$d min</string>
+    <string name="hybrid_notification_hours">há %1$d h</string>
+
+    <string name="hybrid_torch">Lanterna</string>
+    <string name="hybrid_torch_unavailable">Lanterna indisponível</string>
+    <string name="hybrid_camera">Câmera</string>
+    <string name="hybrid_camera_unavailable">Câmera indisponível</string>
+    <string name="hybrid_face_id">Face ID</string>
+    <string name="hybrid_unlock">Desbloquear</string>
+</resources>

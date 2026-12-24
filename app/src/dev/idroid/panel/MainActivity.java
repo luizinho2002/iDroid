@@ -524,6 +524,52 @@ public class MainActivity extends Activity {
         if (hasWindowFocus()) GuestClipboard.onPanelFocus(this);
         Installer.handle(this, intent);
         handleQuickActions(intent);
+        com.idroid.hybrid.HybridHostRuntime.onHostIntent(this, intent, false);
+    }
+
+    /**
+     * Hybrid launcher hook: the session's Home button/gesture. Returns to the running iOS
+     * SpringBoard without rebooting the guest.
+     */
+    public void hybridPressHome() {
+        if (isFinishing() || isDestroyed()) return;
+        if (android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) {
+            runOnUiThread(this::hybridPressHome);
+            return;
+        }
+        if (panel != null && !watch && !mac && !tv) panel.home();
+    }
+
+    /** Hybrid launcher hook: the guest panel is up and can take a Home key. */
+    public boolean hybridGuestReady() {
+        return panel != null && !watch && !mac && !tv && panel.showsIos();
+    }
+
+    /** Hybrid lifecycle hook: the phone's guest has finished booting and has a running UI. */
+    public boolean hybridSuspendReady() {
+        return phone && !watch && !mac && !tv && !Kernel.ended() && HomeReady.isSince(this, 0);
+    }
+
+    /** Hybrid lifecycle hook: only the phone's guest is managed by the hybrid suspender. */
+    public boolean hybridIsPhone() {
+        return phone;
+    }
+
+    /** Hybrid lifecycle hook: preserve audio (not suspended) while sound or background audio is on. */
+    public boolean hybridPreserveAudio() {
+        if (sound != null && sound.playing()) return true;
+        return getSharedPreferences("panel", MODE_PRIVATE)
+                .getBoolean(BackgroundService.BACKGROUND_AUDIO, false);
+    }
+
+    /** Hybrid lifecycle hook: do not suspend during boot setup, installs or downloads. */
+    public boolean hybridGuestBusy() {
+        return Installer.busy() || DownloadService.running() || Setup.needed(this);
+    }
+
+    /** Hybrid lifecycle hook: the active device's directory (files/ for the phone). */
+    public java.io.File hybridHomeDir() {
+        return Kernel.home(this);
     }
 
     private void handleQuickActions(android.content.Intent intent) {
@@ -1347,6 +1393,7 @@ public class MainActivity extends Activity {
                 else if (panel != null) panel.wakeGuest();
             }
         }
+        com.idroid.hybrid.HybridHostRuntime.onHostResumed(this);
     }
 
     @Override
@@ -1418,6 +1465,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onStart() {
+        com.idroid.hybrid.HybridHostRuntime.onHostStarted(this);
         super.onStart();
         started = true;
         startGeneration++;
@@ -1874,6 +1922,7 @@ public class MainActivity extends Activity {
         powerSave = false;
         thermalStatus = 0;
         super.onStop();
+        com.idroid.hybrid.HybridHostRuntime.onHostStopped(this);
     }
 
     @Override

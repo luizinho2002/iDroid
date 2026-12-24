@@ -30,6 +30,10 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Hybrid lock screen: draw over the keyguard on screen-off (direct activity start) and
+         fall back to a full-screen incoming-style notification when overlay access is off. -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- iOS's haptics (HapticLink). -->
     <uses-permission android:name="android.permission.VIBRATE" />
@@ -67,6 +71,13 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Hybrid launcher: selectable as the device's Home app. A HOME intent that is not
+                 the cold start brings the existing iOS SpringBoard to Home without a reboot. -->
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
             <!-- A long press on the app's icon: the settings. -->
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity>
@@ -87,6 +98,34 @@
             android:exported="false" />
         <!-- The settings, in a task of their own: opening them from the launcher's shortcut
              (which clears the task it starts in) leaves iOS's task as it is. -->
+        <!-- Hybrid Módulo 2: iOS 27-style lock screen, shown over the keyguard on screen-off. -->
+        <activity
+            android:name="com.idroid.hybrid.lockscreen.AppleLockScreenActivity"
+            android:exported="false"
+            android:launchMode="singleInstance"
+            android:excludeFromRecents="true"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"
+            android:screenOrientation="portrait"
+            android:theme="@style/hybrid_lockscreen"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboardHidden|keyboard|navigation|uiMode|fontScale" />
+        <!-- Keeps the lock screen ready for ACTION_SCREEN_OFF and groups real notifications. -->
+        <service
+            android:name="com.idroid.hybrid.lockscreen.HybridLockScreenService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keep the iOS-style lock screen ready for screen-off, face unlock and notifications." />
+        </service>
+        <service
+            android:name="com.idroid.hybrid.lockscreen.HybridNotificationListener"
+            android:exported="true"
+            android:label="@string/hybrid_notification_listener_label"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
         <activity
             android:name=".SettingsActivity"
             android:exported="false"

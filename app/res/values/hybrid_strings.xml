@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<resources>
+    <string name="hybrid_notification_listener_label">iDroid Lock Screen</string>
+    <string name="hybrid_lock_service_channel">Lock screen</string>
+    <string name="hybrid_lock_service_title">iDroid lock screen ready</string>
+    <string name="hybrid_lock_service_text">Face unlock and notifications are standing by</string>
+
+    <string name="hybrid_notifications_enable">Enable notifications</string>
+    <string name="hybrid_notification_count">%1$d notifications</string>
+    <string name="hybrid_notification_more">+%1$d more</string>
+    <string name="hybrid_notification_now">now</string>
+    <string name="hybrid_notification_minutes">%1$d min ago</string>
+    <string name="hybrid_notification_hours">%1$d h ago</string>
+
+    <string name="hybrid_torch">Flashlight</string>
+    <string name="hybrid_torch_unavailable">Flashlight not available</string>
+    <string name="hybrid_camera">Camera</string>
+    <string name="hybrid_camera_unavailable">Camera not available</string>
+    <string name="hybrid_face_id">Face ID</string>
+    <string name="hybrid_unlock">Unlock</string>
+</resources>

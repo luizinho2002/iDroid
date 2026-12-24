@@ -18,6 +18,7 @@ public final class IdroidApp extends Application {
     public void onCreate() {
         super.onCreate();
         HostPrivilege.init(this);
+        com.idroid.hybrid.HybridHostRuntime.init(this);
     }
 
     @Override
