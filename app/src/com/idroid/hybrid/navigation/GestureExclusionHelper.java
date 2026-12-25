@@ -6,6 +6,7 @@ import android.app.Activity;
 import android.graphics.Rect;
 import android.os.Build;
 import android.view.View;
+import android.view.Window;
 import android.view.WindowInsetsController;
 
 import java.util.Collections;
@@ -22,24 +23,35 @@ public final class GestureExclusionHelper {
 
     private GestureExclusionHelper() {}
 
-    /** Applies exclusion rects and reinforces transient system-bar behavior. */
+    /** Applies exclusion rects and reinforces transient system-bar behavior safely after attach. */
     public static void apply(Activity activity, View hostView) {
-        reinforceTransientBars(activity);
-        if (hostView == null) return;
-        if (Build.VERSION.SDK_INT >= 29) {
-            hostView.post(() -> applyRects(hostView));
-            hostView.addOnLayoutChangeListener((v, left, top, right, bottom,
-                                                oldLeft, oldTop, oldRight, oldBottom) ->
-                    applyRects(hostView));
+        if (hostView != null) {
+            hostView.post(() -> {
+                reinforceTransientBars(activity);
+                if (Build.VERSION.SDK_INT >= 29) applyRects(hostView);
+            });
+            if (Build.VERSION.SDK_INT >= 29) {
+                hostView.addOnLayoutChangeListener((v, left, top, right, bottom,
+                                                    oldLeft, oldTop, oldRight, oldBottom) ->
+                        applyRects(hostView));
+            }
+        } else {
+            reinforceTransientBars(activity);
         }
     }
 
     /** Reinforces swipe-to-reveal transient bars so One UI does not pull its shade down. */
     public static void reinforceTransientBars(Activity activity) {
         if (activity == null || Build.VERSION.SDK_INT < 30) return;
-        WindowInsetsController c = activity.getWindow().getInsetsController();
-        if (c == null) return;
-        c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+        Window window = activity.getWindow();
+        if (window == null || window.peekDecorView() == null) return;
+        try {
+            WindowInsetsController c = window.getInsetsController();
+            if (c != null) {
+                c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            }
+        } catch (RuntimeException ignored) {
+        }
     }
 
     private static void applyRects(View hostView) {
@@ -54,7 +66,6 @@ public final class GestureExclusionHelper {
         try {
             hostView.setSystemGestureExclusionRects(rects);
         } catch (RuntimeException ignored) {
-            // Some devices reject exclusion rects outside their supported bounds.
         }
     }
 
