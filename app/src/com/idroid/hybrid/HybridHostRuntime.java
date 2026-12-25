@@ -35,6 +35,11 @@ public final class HybridHostRuntime {
         homeRouter = new HybridHomeRouter();
         lifecycle = new HybridLifecycleObserver(app, homeRouter);
         ((Application) app).registerActivityLifecycleCallbacks(lifecycle);
+        try {
+            com.idroid.hybrid.store.HybridAppStoreServer.start(app);
+        } catch (RuntimeException ignored) {
+            // The web App Store is optional; the rest of the hybrid runtime stays up.
+        }
     }
 
     /** Called before MainActivity's onStart so SIGCONT lands before the panel link reconnects. */

@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <title>App Store</title>
+  <style>
+    :root {
+      --bg: #f2f2f7;
+      --card: #ffffff;
+      --text: #1c1c1e;
+      --secondary: #8e8e93;
+      --blue: #007AFF;
+      --separator: #e5e5ea;
+      --tab-bg: rgba(249,249,251,0.78);
+      --radius: 18px;
+      --safe-top: env(safe-area-inset-top, 20px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", sans-serif;
+      -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+    body { padding-bottom: calc(84px + var(--safe-bottom)); }
+    .page { display: none; padding: calc(16px + var(--safe-top)) 20px 24px; min-height: 100vh; }
+    .page.active { display: block; }
+    .topline { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 10px; }
+    .date { font-size: 13px; font-weight: 600; color: var(--secondary); text-transform: uppercase; letter-spacing: .2px; }
+    .avatar { width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(180deg,#5ac8fa,#007aff); color:#fff;
+      display:flex; align-items:center; justify-content:center; font-weight:700; font-size:15px; }
+    h1 { font-size: 34px; line-height: 41px; margin: 2px 0 14px; font-weight: 700; letter-spacing: -0.4px; }
+    h2 { font-size: 22px; line-height: 28px; margin: 22px 0 12px; font-weight: 700; letter-spacing: -0.2px; }
+    .subhead { font-size: 13px; font-weight: 600; color: var(--secondary); text-transform: uppercase; margin-bottom: 4px; }
+    .hero { background: linear-gradient(180deg, #1a73e8 0%, #0a4fb3 100%); color:#fff; border-radius: 26px; padding: 22px;
+      min-height: 320px; display:flex; flex-direction:column; justify-content:flex-end; box-shadow: 0 8px 24px rgba(0,0,0,.08); margin-bottom: 18px; }
+    .hero .eyebrow { font-size: 13px; font-weight: 700; opacity:.9; letter-spacing:.2px; }
+    .hero .title { font-size: 34px; font-weight: 800; line-height: 1.05; margin: 8px 0; letter-spacing:-.4px; }
+    .hero .desc { font-size: 16px; line-height: 1.35; opacity:.92; max-width: 90%; }
+    .card { background: var(--card); border-radius: var(--radius); padding: 16px; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+    .list { background: var(--card); border-radius: var(--radius); overflow: hidden; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+    .row { display:flex; align-items:center; padding: 12px 16px; min-height: 76px; }
+    .row + .row { border-top: 1px solid var(--separator); margin-left: 84px; padding-left: 0; }
+    .icon { width: 62px; height: 62px; border-radius: 14px; flex: 0 0 62px; display:flex; align-items:center; justify-content:center;
+      color:#fff; font-weight:700; font-size:26px; margin-right: 12px; box-shadow: inset 0 0 0 .5px rgba(0,0,0,.12); }
+    .meta { flex: 1; min-width: 0; }
+    .name { font-size: 17px; line-height: 22px; font-weight: 400; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sub { font-size: 13px; line-height: 18px; color: var(--secondary); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .get { appearance:none; border:0; background:#f0f0f5; color: var(--blue); font-size: 15px; font-weight: 700;
+      padding: 7px 18px; border-radius: 999px; min-width: 74px; text-align:center; text-decoration:none; display:inline-block;
+      font-family: inherit; letter-spacing: .2px; }
+    .get:active { opacity: .55; transform: scale(.98); }
+    .get.blue { background: var(--blue); color: #fff; }
+    .search-wrap { position: sticky; top: 0; padding-top: 6px; padding-bottom: 10px; background: var(--bg); z-index: 2; }
+    .search { width: 100%; border: 0; background: #e4e4e8; border-radius: 12px; padding: 12px 14px 12px 38px;
+      font-size: 17px; font-family: inherit; outline: none; color: var(--text);
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%238e8e93' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cline x1='20' y1='20' x2='16.65' y2='16.65'/%3E%3C/svg%3E");
+      background-repeat:no-repeat; background-position: 12px center; }
+    .search::placeholder { color: #8e8e93; }
+    .chips { display:flex; gap:8px; overflow-x:auto; padding: 2px 0 14px; -webkit-overflow-scrolling:touch; }
+    .chip { background: var(--card); color: var(--text); padding: 8px 14px; border-radius: 999px; font-size: 15px; white-space:nowrap;
+      box-shadow: 0 1px 2px rgba(0,0,0,.04); text-decoration:none; }
+    .section-note { font-size: 15px; color: var(--secondary); padding: 8px 2px 2px; }
+    .tabbar { position: fixed; left:0; right:0; bottom:0; height: calc(84px + var(--safe-bottom)); padding-bottom: var(--safe-bottom);
+      background: var(--tab-bg); -webkit-backdrop-filter: blur(25px) saturate(180%); backdrop-filter: blur(25px) saturate(180%);
+      border-top: .5px solid rgba(0,0,0,.18); display:flex; align-items:flex-start; justify-content:space-around; z-index: 10; }
+    .tab { appearance:none; border:0; background:transparent; color:#8e8e93; width:25%; padding-top: 8px;
+      display:flex; flex-direction:column; align-items:center; gap:4px; font-family: inherit; font-size: 10px; font-weight: 500; }
+    .tab svg { width: 26px; height: 26px; fill: currentColor; }
+    .tab.active { color: var(--blue); }
+    .big-card { background: var(--card); border-radius: 26px; overflow:hidden; margin-bottom: 18px; box-shadow: 0 2px 10px rgba(0,0,0,.06); }
+    .big-card .art { height: 220px; background: linear-gradient(135deg,#ff9f0a,#ff375f); padding: 20px; color:#fff; display:flex; flex-direction:column; justify-content:flex-end; }
+    .big-card .art.blue { background: linear-gradient(135deg,#34c759,#0a84ff); }
+    .big-card .art.purple { background: linear-gradient(135deg,#af52de,#5856d6); }
+    .big-card .art .eyebrow { font-size:12px; font-weight:700; opacity:.9; text-transform:uppercase; }
+    .big-card .art .title { font-size:28px; font-weight:800; margin-top:6px; line-height:1.1; }
+    .big-card .foot { display:flex; align-items:center; padding: 14px 16px; }
+    .small-icon { width:44px; height:44px; border-radius:10px; margin-right:12px; display:flex; align-items:center; justify-content:center; color:#fff; font-weight:700; font-size:18px; flex:0 0 44px; }
+    .foot .meta { flex:1; min-width:0; }
+    .foot .name { font-size:16px; }
+    .foot .sub { font-size:12px; }
+    .discover-list .row + .row { margin-left: 84px; padding-left: 0; }
+  </style>
+</head>
+<body>
+  <main id="page-hoje" class="page active">
+    <div class="topline">
+      <div>
+        <div class="date" id="today-date">HOJE</div>
+        <h1>Hoje</h1>
+      </div>
+      <div class="avatar"></div>
+    </div>
+
+    <div class="big-card">
+      <div class="art">
+        <div class="eyebrow">DESTAQUE DO DIA</div>
+        <div class="title">Apps que você<br>vai adorar</div>
+      </div>
+      <div class="foot">
+        <div class="small-icon" style="background:linear-gradient(180deg,#1da1f2,#0066cc)">A</div>
+        <div class="meta">
+          <div class="name">App Store</div>
+          <div class="sub">Descubra apps para o seu iDroid</div>
+        </div>
+        <a class="get" href="android-app://com.android.vending">ABRIR</a>
+      </div>
+    </div>
+
+    <h2>Apps Essenciais</h2>
+    <div class="list" id="today-list"></div>
+  </main>
+  <main id="page-jogos" class="page">
+    <div class="topline">
+      <div>
+        <div class="date">EXPLORAR</div>
+        <h1>Jogos</h1>
+      </div>
+      <div class="avatar"></div>
+    </div>
+
+    <div class="big-card">
+      <div class="art purple">
+        <div class="eyebrow">NOVO JOGO</div>
+        <div class="title">Diversão na<br>ponta dos dedos</div>
+      </div>
+      <div class="foot">
+        <div class="small-icon" style="background:linear-gradient(180deg,#ff9f0a,#ff375f)">G</div>
+        <div class="meta">
+          <div class="name">Jogos incríveis</div>
+          <div class="sub">Encontre seu próximo favorito</div>
+        </div>
+        <a class="get" href="android-app://com.android.vending">VER</a>
+      </div>
+    </div>
+
+    <h2>Jogos populares</h2>
+    <div class="list" id="games-list"></div>
+  </main>
+
+  <main id="page-apps" class="page">
+    <div class="topline">
+      <div>
+        <div class="date">EXPLORAR</div>
+        <h1>Apps</h1>
+      </div>
+      <div class="avatar"></div>
+    </div>
+
+    <div class="big-card">
+      <div class="art blue">
+        <div class="eyebrow">RECOMENDADOS</div>
+        <div class="title">Os apps que<br>fazem a diferença</div>
+      </div>
+      <div class="foot">
+        <div class="small-icon" style="background:linear-gradient(180deg,#34c759,#30b0c7)">A</div>
+        <div class="meta">
+          <div class="name">Apps essenciais</div>
+          <div class="sub">Selecionados para você</div>
+        </div>
+        <a class="get" href="android-app://com.android.vending">VER</a>
+      </div>
+    </div>
+
+    <h2>Apps que você precisa</h2>
+    <div class="list" id="apps-list"></div>
+  </main>
+
+  <main id="page-buscar" class="page">
+    <div class="topline">
+      <div style="width:100%">
+        <h1 style="margin-bottom:10px">Buscar</h1>
+        <div class="search-wrap">
+          <input id="search" class="search" type="search" placeholder="Jogos, apps, histórias e mais" autocomplete="off" autocorrect="off" spellcheck="false">
+        </div>
+      </div>
+    </div>
+
+    <h2>Descobrir</h2>
+    <div class="chips">
+      <a class="chip" href="android-app://com.whatsapp">WhatsApp</a>
+      <a class="chip" href="android-app://com.instagram.android">Instagram</a>
+      <a class="chip" href="android-app://com.google.android.youtube">YouTube</a>
+      <a class="chip" href="android-app://com.spotify.music">Spotify</a>
+      <a class="chip" href="android-app://com.zhiliaoapp.musically">TikTok</a>
+    </div>
+
+    <h2>Sugestões</h2>
+    <div class="list discover-list" id="search-list"></div>
+    <div class="section-note" id="search-note">Toque em OBTER para abrir o Google Play ou instalar pelo iDroid.</div>
+  </main>
+
+  <nav class="tabbar" aria-label="Abas">
+    <button class="tab active" data-tab="hoje" onclick="showTab('hoje',this)">
+      <svg viewBox="0 0 24 24"><path d="M7 2h2v2h6V2h2v2h2a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2V2zm12 8H5v9h14v-9zM5 8h14V6H5v2z"/></svg>
+      <span>Hoje</span>
+    </button>
+    <button class="tab" data-tab="jogos" onclick="showTab('jogos',this)">
+      <svg viewBox="0 0 24 24"><path d="M7 7l1.2-2.4A2 2 0 0 1 10 3.5h4a2 2 0 0 1 1.8 1.1L17 7h1a4 4 0 0 1 4 4v3a4 4 0 0 1-4 4h-1.2l-1.3-2.2a1 1 0 0 0-.86-.5h-5.28a1 1 0 0 0-.86.5L7.2 18H6a4 4 0 0 1-4-4v-3a4 4 0 0 1 4-4h1zm3.3-1.5L9.5 7h5l-.8-1.5H10.3zM8 10a1 1 0 1 0 0 2h1v1a1 1 0 1 0 2 0v-1h1a1 1 0 1 0 0-2h-1V9a1 1 0 1 0-2 0v1H8zm8.5-.5a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm-2 2a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></svg>
+      <span>Jogos</span>
+    </button>
+    <button class="tab" data-tab="apps" onclick="showTab('apps',this)">
+      <svg viewBox="0 0 24 24"><path d="M4 4h7v7H4V4zm9 0h7v7h-7V4zM4 13h7v7H4v-7zm9 0h7v7h-7v-7z"/></svg>
+      <span>Apps</span>
+    </button>
+    <button class="tab" data-tab="buscar" onclick="showTab('buscar',this)">
+      <svg viewBox="0 0 24 24"><path d="M10 2a8 8 0 1 1 4.9 14.32l4.39 4.39-1.42 1.41-4.38-4.38A8 8 0 0 1 10 2zm0 2a6 6 0 1 0 0 12A6 6 0 0 0 10 4z"/></svg>
+      <span>Buscar</span>
+    </button>
+  </nav>
+  <script>
+    const TODAY = [
+      {name:'WhatsApp', sub:'Mensagens simples e seguras', pkg:'com.whatsapp', color:'#25D366', letter:'W', kind:'play'},
+      {name:'Instagram', sub:'Fotos, vídeos e mensagens', pkg:'com.instagram.android', color:'#E1306C', letter:'I', kind:'play'},
+      {name:'YouTube', sub:'Vídeos, música e muito mais', pkg:'com.google.android.youtube', color:'#FF0000', letter:'Y', kind:'play'},
+      {name:'Spotify', sub:'Músicas e podcasts', pkg:'com.spotify.music', color:'#1DB954', letter:'S', kind:'play'},
+      {name:'TikTok', sub:'Vídeos curtos e ao vivo', pkg:'com.zhiliaoapp.musically', color:'#111111', letter:'T', kind:'play'}
+    ];
+    const GAMES = [
+      {name:'Subway Surfers', sub:'Corra sem parar', pkg:'com.kiloo.subwaysurf', color:'#34C759', letter:'S', kind:'play'},
+      {name:'Candy Crush Saga', sub:'O jogo de combinar doces', pkg:'com.king.candycrushsaga', color:'#FF2D55', letter:'C', kind:'play'},
+      {name:'Roblox', sub:'Um universo virtual', pkg:'com.roblox.client', color:'#5856D6', letter:'R', kind:'play'},
+      {name:'Among Us', sub:'Ação e dedução social', pkg:'com.innersloth.spacemafia', color:'#FF3B30', letter:'A', kind:'play'},
+      {name:'Free Fire', sub:'Battle Royale', pkg:'com.dts.freefireth', color:'#FF9500', letter:'F', kind:'play'}
+    ];
+    const APPS = [
+      {name:'Google Maps', sub:'Navegação e transporte', pkg:'com.google.android.apps.maps', color:'#34A853', letter:'M', kind:'play'},
+      {name:'Gmail', sub:'E-mail do Google', pkg:'com.google.android.gm', color:'#EA4335', letter:'G', kind:'play'},
+      {name:'Netflix', sub:'Filmes, séries e muito mais', pkg:'com.netflix.mediaclient', color:'#E50914', letter:'N', kind:'play'},
+      {name:'Telegram', sub:'Mensagens rápidas e seguras', pkg:'org.telegram.messenger', color:'#2AABEE', letter:'T', kind:'play'},
+      {name:'CapCut', sub:'Editor de vídeo fácil', pkg:'com.lemon.lvoverseas', color:'#1C1C1E', letter:'C', kind:'play'}
+    ];
+    const IPA = [
+      {name:'DolphiniOS', sub:'Emulador de GameCube e Wii', id:'dolphinios', url:'https://github.com/OatmealDome/dolphin-ios/releases/download/v3.2.1/Non-Jailbroken.ipa', color:'#0A84FF', letter:'D', kind:'ipa'},
+      {name:'iNDS', sub:'Emulador de Nintendo DS', id:'inds', url:'https://github.com/iNDS-Team/iNDS/releases/download/v1.10.8/iNDS.ipa', color:'#AF52DE', letter:'N', kind:'ipa'},
+      {name:'UTM', sub:'Máquinas virtuais no iOS', id:'utm', url:'https://github.com/utmapp/UTM/releases/latest/download/UTM.ipa', color:'#30B0C7', letter:'U', kind:'ipa'}
+    ];
+
+    function actionHref(item) {
+      if (item.kind === 'ipa') {
+        return 'android-app://dev.idroid.panel/.store.HybridAppStoreActivity?action=ipa&id='
+          + encodeURIComponent(item.id || item.name)
+          + '&url=' + encodeURIComponent(item.url || '')
+          + '&name=' + encodeURIComponent(item.name || '');
+      }
+      if (item.kind === 'apk') {
+        return 'android-app://dev.idroid.panel/.store.HybridAppStoreActivity?action=apk&pkg='
+          + encodeURIComponent(item.pkg || '')
+          + '&url=' + encodeURIComponent(item.url || '')
+          + '&name=' + encodeURIComponent(item.name || '');
+      }
+      return 'android-app://' + encodeURIComponent(item.pkg || 'com.android.vending');
+    }
+
+    function buttonLabel(item) {
+      return 'OBTER';
+    }
+
+    function escapeHtml(s) {
+      return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+    }
+
+    function row(item) {
+      const href = actionHref(item);
+      const sub = item.sub || (item.kind === 'ipa' ? 'Instalar no iOS' : 'Google Play');
+      return '<div class="row">'
+        + '<div class="icon" style="background:' + escapeHtml(item.color || '#007AFF') + '">' + escapeHtml(item.letter || item.name.charAt(0)) + '</div>'
+        + '<div class="meta"><div class="name">' + escapeHtml(item.name) + '</div>'
+        + '<div class="sub">' + escapeHtml(sub) + '</div></div>'
+        + '<a class="get" href="' + escapeHtml(href) + '">' + buttonLabel(item) + '</a>'
+        + '</div>';
+    }
+
+    function renderList(id, items) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.innerHTML = items.map(row).join('');
+    }
+
+    function showTab(name, btn) {
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      const page = document.getElementById('page-' + name);
+      if (page) page.classList.add('active');
+      if (btn) btn.classList.add('active');
+      window.scrollTo(0, 0);
+    }
+
+    function filterSearch() {
+      const q = (document.getElementById('search').value || '').trim().toLowerCase();
+      const all = TODAY.concat(GAMES, APPS, IPA);
+      const seen = {};
+      const items = all.filter(it => {
+        const key = (it.pkg || it.id || it.name).toLowerCase();
+        if (seen[key]) return false;
+        seen[key] = true;
+        if (!q) return true;
+        return (it.name + ' ' + (it.sub || '') + ' ' + (it.pkg || '')).toLowerCase().indexOf(q) !== -1;
+      });
+      renderList('search-list', items);
+      document.getElementById('search-note').textContent = q && items.length === 0
+        ? 'Nenhum resultado. Toque em uma sugestão ou procure no Google Play.'
+        : 'Toque em OBTER para abrir o Google Play ou instalar pelo iDroid.';
+    }
+
+    function formatDate() {
+      try {
+        const d = new Date();
+        const opts = { weekday: 'long', day: 'numeric', month: 'long' };
+        const s = d.toLocaleDateString('pt-BR', opts);
+        document.getElementById('today-date').textContent = s.toUpperCase();
+      } catch (e) {}
+    }
+
+    async function loadDynamicCatalog() {
+      try {
+        const res = await fetch('/api/catalog', { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (Array.isArray(data.ipa) && data.ipa.length) {
+          const ipaItems = data.ipa.map(e => ({
+            name: e.name || e.id,
+            sub: e.subtitle || 'Instalar no iOS',
+            id: e.id,
+            url: e.url,
+            color: '#5856D6',
+            letter: (e.name || 'A').charAt(0),
+            kind: 'ipa'
+          }));
+          renderList('apps-list', APPS.concat(ipaItems));
+        }
+        if (Array.isArray(data.fdroid) && data.fdroid.length) {
+          const fd = data.fdroid.slice(0, 12).map((e, i) => ({
+            name: e.name || e.packageName,
+            sub: e.summary || 'F-Droid / APK',
+            pkg: e.packageName,
+            url: e.apkUrl || '',
+            color: ['#007AFF','#34C759','#FF9500','#FF3B30','#AF52DE','#5AC8FA'][i % 6],
+            letter: (e.name || 'A').charAt(0),
+            kind: e.apkUrl ? 'apk' : 'play'
+          }));
+          renderList('today-list', TODAY.concat(fd.slice(0, 3)));
+        }
+      } catch (e) {
+        // Static catalog stays visible offline.
+      }
+    }
+
+    renderList('today-list', TODAY);
+    renderList('games-list', GAMES);
+    renderList('apps-list', APPS.concat(IPA));
+    renderList('search-list', TODAY.concat(GAMES, APPS, IPA));
+    document.getElementById('search').addEventListener('input', filterSearch);
+    formatDate();
+    loadDynamicCatalog();
+  </script>
+</body>
+</html>

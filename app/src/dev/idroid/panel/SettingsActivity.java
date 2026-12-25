@@ -1628,7 +1628,7 @@ public final class SettingsActivity extends Activity {
             ui.footer(islandGroup, getString(R.string.settings_dynamic_island_detail));
             ui.switchRow(group(null), getString(R.string.settings_lock_screen),
                     getString(R.string.settings_lock_screen_detail),
-                    panelPrefs.getBoolean(LockScreen.LOCK_PREF, false),
+                    panelPrefs.getBoolean(LockScreen.LOCK_PREF, true),
                     (button, checked) -> panelPrefs.edit()
                             .putBoolean(LockScreen.LOCK_PREF, checked).apply());
         }

@@ -16,35 +16,56 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
-import android.provider.Settings;
 import android.util.Log;
 
+import com.idroid.hybrid.lifecycle.HybridProcessSuspender;
+
+import java.io.File;
+
+import dev.idroid.panel.MainActivity;
 import dev.idroid.panel.R;
 
 /**
- * Keeps the hybrid lock screen ready while iDroid runs. Android does not deliver
- * ACTION_SCREEN_OFF to manifest receivers, so this foreground service registers a dynamic
- * receiver and launches {@link AppleLockScreenActivity} whenever the display turns off (and
- * again on screen-on if the user has not unlocked yet). A full-screen-intent fallback is
- * posted when overlay permission is missing; with overlay access the activity starts
- * directly from the receiver.
+ * Keeps the hybrid lock ready while iDroid runs without showing the custom Android lock UI.
+ * When the screen turns off it applies a smart guest pause (SIGSTOP); when the screen turns on
+ * it resumes (SIGCONT) and runs the silent {@link FaceUnlockEngine} so the official iOS Cover
+ * Sheet can be unlocked by the host camera. The iOS guest renders its own native lock screen.
  */
 public final class HybridLockScreenService extends Service {
     private static final String TAG = "iDroidHybrid";
     private static final String CHANNEL_ONGOING = "hybrid_lock_ongoing";
-    private static final String CHANNEL_FULLSCREEN = "hybrid_lock_fullscreen";
     private static final int NOTIFICATION_ONGOING = 4210;
-    private static final int NOTIFICATION_FULLSCREEN = 4211;
-    private static final long LOCK_DELAY_MS = 140L;
+    private static final long ACTION_DELAY_MS = 140L;
 
     private static volatile boolean requested;
     private static volatile boolean locked;
     private static volatile HybridLockScreenService running;
 
     private final Handler main = new Handler(Looper.getMainLooper());
-    private final Runnable showTask = this::showLockScreen;
+    private final HybridProcessSuspender suspender = new HybridProcessSuspender();
+    private FaceUnlockEngine faceEngine;
     private boolean receiverRegistered;
-    private boolean fallbackPosted;
+
+    private final FaceUnlockEngine.Callback faceCallback = new FaceUnlockEngine.Callback() {
+        @Override
+        public void onFaceDetected(float confidence) {
+            Log.i(TAG, "silent face unlock detected (confidence=" + confidence + ")");
+            onUnlocked();
+        }
+
+        @Override
+        public void onFaceLost() {
+            // No-op: the official iOS Cover Sheet owns the visuals.
+        }
+
+        @Override
+        public void onError(String message) {
+            Log.w(TAG, "silent face unlock unavailable: " + message);
+        }
+    };
+
+    private final Runnable pauseTask = this::pauseGuestSmart;
+    private final Runnable resumeTask = this::resumeGuestAndUnlockSilently;
 
     private final BroadcastReceiver screenReceiver = new BroadcastReceiver() {
         @Override
@@ -53,13 +74,13 @@ public final class HybridLockScreenService extends Service {
             String action = intent.getAction();
             if (Intent.ACTION_SCREEN_OFF.equals(action)) {
                 locked = true;
-                main.removeCallbacks(showTask);
-                main.postDelayed(showTask, LOCK_DELAY_MS);
+                main.removeCallbacks(resumeTask);
+                main.removeCallbacks(pauseTask);
+                main.postDelayed(pauseTask, ACTION_DELAY_MS);
             } else if (Intent.ACTION_SCREEN_ON.equals(action)) {
-                if (locked) {
-                    main.removeCallbacks(showTask);
-                    main.post(showTask);
-                }
+                main.removeCallbacks(pauseTask);
+                main.removeCallbacks(resumeTask);
+                main.postDelayed(resumeTask, ACTION_DELAY_MS);
             } else if (Intent.ACTION_USER_PRESENT.equals(action)) {
                 onUnlocked();
             }
@@ -82,11 +103,11 @@ public final class HybridLockScreenService extends Service {
         }
     }
 
-    /** The user unlocked the custom lock screen; a screen-off will lock it again. */
+    /** The user unlocked; stop face unlock and keep the guest running. */
     public static void onUnlocked() {
         locked = false;
         HybridLockScreenService service = running;
-        if (service != null) service.main.post(service::cancelFallback);
+        if (service != null) service.main.post(service::stopFaceUnlock);
     }
 
     public static boolean isLocked() {
@@ -96,7 +117,7 @@ public final class HybridLockScreenService extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
-        createChannels();
+        createChannel();
         IntentFilter filter = new IntentFilter();
         filter.addAction(Intent.ACTION_SCREEN_OFF);
         filter.addAction(Intent.ACTION_SCREEN_ON);
@@ -127,7 +148,7 @@ public final class HybridLockScreenService extends Service {
         }
     }
 
-    private void createChannels() {
+    private void createChannel() {
         NotificationManager nm = getSystemService(NotificationManager.class);
         if (nm == null) return;
         NotificationChannel ongoing = new NotificationChannel(CHANNEL_ONGOING,
@@ -138,15 +159,6 @@ public final class HybridLockScreenService extends Service {
         ongoing.enableVibration(false);
         ongoing.setLockscreenVisibility(Notification.VISIBILITY_SECRET);
         nm.createNotificationChannel(ongoing);
-
-        NotificationChannel fullscreen = new NotificationChannel(CHANNEL_FULLSCREEN,
-                getString(R.string.hybrid_lock_service_channel), NotificationManager.IMPORTANCE_HIGH);
-        fullscreen.setDescription(getString(R.string.hybrid_lock_service_text));
-        fullscreen.setShowBadge(false);
-        fullscreen.setSound(null, null);
-        fullscreen.enableVibration(false);
-        fullscreen.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
-        nm.createNotificationChannel(fullscreen);
     }
 
     private Notification buildOngoingNotification() {
@@ -165,62 +177,59 @@ public final class HybridLockScreenService extends Service {
         return builder.build();
     }
 
-    private Intent lockScreenIntent() {
-        return new Intent(this, AppleLockScreenActivity.class)
-                .setAction(AppleLockScreenActivity.ACTION_SHOW)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
-                        | Intent.FLAG_ACTIVITY_SINGLE_TOP
-                        | Intent.FLAG_ACTIVITY_NO_ANIMATION
-                        | Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS);
-    }
-
-    private void showLockScreen() {
+    private void pauseGuestSmart() {
         if (!locked) return;
-        Intent intent = lockScreenIntent();
+        MainActivity m = MainActivity.currentVisible();
+        if (m == null) return;
+        if (!m.hybridIsPhone() || !m.hybridSuspendReady()) return;
+        if (m.hybridGuestBusy() || m.hybridPreserveAudio()) return;
+        final File home = m.hybridHomeDir();
+        if (home == null) return;
+        new Thread(() -> {
+            try {
+                suspender.suspendGuest(home);
+            } catch (RuntimeException e) {
+                Log.w(TAG, "smart pause failed", e);
+            }
+        }, "hybrid-lock-pause").start();
+    }
+
+    private void resumeGuestAndUnlockSilently() {
+        stopFaceUnlock();
+        new Thread(() -> {
+            try {
+                suspender.resumeAll("screen-on");
+            } catch (RuntimeException e) {
+                Log.w(TAG, "guest resume failed", e);
+            }
+        }, "hybrid-lock-resume").start();
+        if (locked) startFaceUnlockSilently();
+    }
+
+    private void startFaceUnlockSilently() {
+        if (faceEngine == null) faceEngine = new Camera2FaceUnlockEngine(this, faceCallback);
         try {
-            startActivity(intent);
+            faceEngine.start();
         } catch (RuntimeException e) {
-            Log.w(TAG, "cannot start lock screen activity directly", e);
-        }
-        // Android 15 removes the SYSTEM_ALERT_WINDOW exemption for background activity starts,
-        // so use the full-screen-intent fallback there as well as whenever overlay is missing.
-        if (Build.VERSION.SDK_INT >= 35 || !Settings.canDrawOverlays(this)) {
-            postFullscreenFallback(intent);
+            Log.w(TAG, "cannot start silent face unlock", e);
         }
     }
 
-    private void postFullscreenFallback(Intent intent) {
-        NotificationManager nm = getSystemService(NotificationManager.class);
-        if (nm == null) return;
-        PendingIntent pi = PendingIntent.getActivity(this, 2, intent,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        Notification notification = new Notification.Builder(this, CHANNEL_FULLSCREEN)
-                .setSmallIcon(R.drawable.hybrid_ic_lock)
-                .setContentTitle(getString(R.string.hybrid_lock_service_title))
-                .setContentText(getString(R.string.hybrid_lock_service_text))
-                .setContentIntent(pi)
-                .setFullScreenIntent(pi, true)
-                .setAutoCancel(true)
-                .setCategory(Notification.CATEGORY_SERVICE)
-                .build();
-        try {
-            nm.notify(NOTIFICATION_FULLSCREEN, notification);
-            fallbackPosted = true;
-        } catch (RuntimeException e) {
-            Log.w(TAG, "cannot post full-screen lock intent", e);
+    private void stopFaceUnlock() {
+        if (faceEngine != null) {
+            try {
+                faceEngine.stop();
+            } catch (RuntimeException e) {
+                Log.w(TAG, "cannot stop silent face unlock", e);
+            }
         }
-    }
-
-    private void cancelFallback() {
-        if (!fallbackPosted) return;
-        fallbackPosted = false;
-        NotificationManager nm = getSystemService(NotificationManager.class);
-        if (nm != null) nm.cancel(NOTIFICATION_FULLSCREEN);
     }
 
     @Override
     public void onDestroy() {
-        main.removeCallbacks(showTask);
+        main.removeCallbacks(pauseTask);
+        main.removeCallbacks(resumeTask);
+        stopFaceUnlock();
         if (receiverRegistered) {
             try {
                 unregisterReceiver(screenReceiver);
@@ -228,7 +237,6 @@ public final class HybridLockScreenService extends Service {
             }
             receiverRegistered = false;
         }
-        cancelFallback();
         if (running == this) running = null;
         requested = false;
         super.onDestroy();

@@ -158,6 +158,6 @@ public final class HybridUrlRouter {
         } catch (PackageManager.NameNotFoundException | RuntimeException e) {
             return null;
         }
-        return new Intent(Intent.ACTION_MAIN).setComponent(name);
+        return new Intent(Intent.ACTION_VIEW, uri).setComponent(name).putExtra("url", url);
     }
 }

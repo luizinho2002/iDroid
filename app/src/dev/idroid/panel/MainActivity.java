@@ -207,6 +207,10 @@ public class MainActivity extends Activity {
     private final java.lang.ref.WeakReference<MainActivity> self = new java.lang.ref.WeakReference<>(this);
     private static java.lang.ref.WeakReference<MainActivity> visible;
 
+    public static MainActivity currentVisible() {
+        return visible == null ? null : visible.get();
+    }
+
     static void pressPipCrown() {
         MainActivity a = visible == null ? null : visible.get();
         if (!(a instanceof WatchActivity) || !a.isInPictureInPictureMode() || a.link == null) return;
@@ -943,6 +947,7 @@ public class MainActivity extends Activity {
         android.widget.FrameLayout root = new android.widget.FrameLayout(this);
         root.setBackgroundColor(0xff000000);
         root.addView(panel);
+        com.idroid.hybrid.navigation.GestureExclusionHelper.apply(this, root);
         root.setOnApplyWindowInsetsListener((v, insets) -> {
             float density = getResources().getDisplayMetrics().density;
             android.graphics.Insets nav = keepsNavigationBar()
@@ -1015,6 +1020,7 @@ public class MainActivity extends Activity {
         WindowInsetsController c = getWindow().getInsetsController();
         if (c == null) return;
         c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+        com.idroid.hybrid.navigation.GestureExclusionHelper.reinforceTransientBars(this);
         int hide = hiddenBars();
         c.hide(hide);
         if (hide != WindowInsets.Type.systemBars()) c.show(WindowInsets.Type.navigationBars());
@@ -1085,7 +1091,7 @@ public class MainActivity extends Activity {
     private final android.content.SharedPreferences.OnSharedPreferenceChangeListener
             lockPrefChanged = (prefs, key) -> {
                 if (!LockScreen.LOCK_PREF.equals(key)) return;
-                if (prefs.getBoolean(LockScreen.LOCK_PREF, false)) registerLockReceiver();
+                if (prefs.getBoolean(LockScreen.LOCK_PREF, true)) registerLockReceiver();
                 else {
                     unregisterLockReceiver();
                     if (panel != null) panel.cancelGuestLock();
@@ -1095,7 +1101,7 @@ public class MainActivity extends Activity {
     /** Settings asks for iOS's own Lock Screen on leaving and returning. */
     private boolean lockScreen() {
         return phone && getSharedPreferences("panel", MODE_PRIVATE)
-                .getBoolean(LockScreen.LOCK_PREF, false);
+                .getBoolean(LockScreen.LOCK_PREF, true);
     }
 
     /**
