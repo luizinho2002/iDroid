@@ -138,8 +138,33 @@ public final class HybridAppStoreServer implements Closeable {
                 send(c.getOutputStream(), 200, "application/json; charset=utf-8", body, head);
                 return;
             }
+            if ("/api/installed".equals(path)) {
+                byte[] body = buildInstalledJson().getBytes(StandardCharsets.UTF_8);
+                send(c.getOutputStream(), 200, "application/json; charset=utf-8", body, head);
+                return;
+            }
+            if ("/api/install".equals(path)) {
+                byte[] body = handleInstallApi(query).getBytes(StandardCharsets.UTF_8);
+                send(c.getOutputStream(), 200, "application/json; charset=utf-8", body, head);
+                return;
+            }
+            if ("/api/install-status".equals(path)) {
+                byte[] body = buildInstallStatusJson(query).getBytes(StandardCharsets.UTF_8);
+                send(c.getOutputStream(), 200, "application/json; charset=utf-8", body, head);
+                return;
+            }
             if ("/api/health".equals(path)) {
                 byte[] body = "{\"ok\":true}".getBytes(StandardCharsets.UTF_8);
+                send(c.getOutputStream(), 200, "application/json; charset=utf-8", body, head);
+                return;
+            }
+            if ("/api/apple/top".equals(path)) {
+                byte[] body = buildAppleTopJson(query).getBytes(StandardCharsets.UTF_8);
+                send(c.getOutputStream(), 200, "application/json; charset=utf-8", body, head);
+                return;
+            }
+            if ("/api/apple/search".equals(path)) {
+                byte[] body = buildAppleSearchJson(query).getBytes(StandardCharsets.UTF_8);
                 send(c.getOutputStream(), 200, "application/json; charset=utf-8", body, head);
                 return;
             }
@@ -249,6 +274,216 @@ public final class HybridAppStoreServer implements Closeable {
         return "application/octet-stream";
     }
 
+
+
+    private String buildInstalledJson() {
+        try {
+            JSONArray arr = new JSONArray();
+            java.util.List<android.content.pm.PackageInfo> pkgs = app.getPackageManager().getInstalledPackages(0);
+            if (pkgs != null) {
+                for (android.content.pm.PackageInfo p : pkgs) {
+                    if (p != null && p.packageName != null && !p.packageName.isEmpty()) {
+                        arr.put(p.packageName);
+                    }
+                }
+            }
+            JSONObject root = new JSONObject();
+            root.put("ok", true);
+            root.put("packages", arr);
+            return root.toString();
+        } catch (Throwable e) {
+            Log.w(TAG, "cannot list installed packages", e);
+            return "{\"ok\":false,\"packages\":[]}";
+        }
+    }
+
+    private String handleInstallApi(String query) {
+        try {
+            Map<String, String> q = parseQuery(query);
+            String pkg = q.containsKey("pkg") ? q.get("pkg") : q.get("package");
+            String name = q.containsKey("name") ? q.get("name") : pkg;
+            String url = q.containsKey("url") ? q.get("url") : null;
+            if (pkg == null || pkg.trim().isEmpty()) {
+                return "{\"ok\":false,\"error\":\"missing_pkg\"}";
+            }
+            pkg = pkg.trim();
+            if (isPackageInstalled(pkg)) {
+                JSONObject root = new JSONObject();
+                root.put("ok", true);
+                root.put("id", pkg);
+                root.put("pkg", pkg);
+                root.put("state", "installed");
+                root.put("percent", 100);
+                root.put("message", "Já instalado");
+                return root.toString();
+            }
+            String direct = (url != null && !url.isEmpty()) ? url : ApkSilentInstaller.knownUrlFor(pkg);
+            if (direct == null || direct.isEmpty()) {
+                JSONObject root = new JSONObject();
+                root.put("ok", false);
+                root.put("id", pkg);
+                root.put("pkg", pkg);
+                root.put("state", "fallback");
+                root.put("percent", 0);
+                root.put("message", "Sem APK direto; usar Google Play");
+                root.put("market", "market://details?id=" + pkg);
+                return root.toString();
+            }
+            ApkSilentInstaller.Status st = ApkSilentInstaller.get(app).start(pkg, name, direct);
+            return st.toJson().toString();
+        } catch (Throwable e) {
+            Log.w(TAG, "install api failed", e);
+            return "{\"ok\":false,\"error\":\"install_failed\"}";
+        }
+    }
+
+    private String buildInstallStatusJson(String query) {
+        try {
+            Map<String, String> q = parseQuery(query);
+            String id = q.containsKey("id") ? q.get("id") : q.get("pkg");
+            if (id == null || id.trim().isEmpty()) return "{\"ok\":false,\"error\":\"missing_id\"}";
+            id = id.trim();
+            if (isPackageInstalled(id)) {
+                JSONObject root = new JSONObject();
+                root.put("ok", true);
+                root.put("id", id);
+                root.put("pkg", id);
+                root.put("state", "installed");
+                root.put("percent", 100);
+                root.put("message", "Instalado");
+                return root.toString();
+            }
+            ApkSilentInstaller.Status st = ApkSilentInstaller.get(app).getStatus(id);
+            if (st == null) {
+                JSONObject root = new JSONObject();
+                root.put("ok", true);
+                root.put("id", id);
+                root.put("pkg", id);
+                root.put("state", "idle");
+                root.put("percent", 0);
+                root.put("message", "");
+                return root.toString();
+            }
+            return st.toJson().toString();
+        } catch (Throwable e) {
+            return "{\"ok\":false,\"error\":\"status_failed\"}";
+        }
+    }
+
+    private boolean isPackageInstalled(String pkg) {
+        if (pkg == null || pkg.isEmpty()) return false;
+        try {
+            android.content.pm.PackageManager pm = app.getPackageManager();
+            pm.getPackageInfo(pkg, 0);
+            return true;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+    private static Map<String, String> parseQuery(String query) {
+        Map<String, String> out = new HashMap<String, String>();
+        if (query == null || query.isEmpty()) return out;
+        String[] parts = query.split("&");
+        for (String part : parts) {
+            int eq = part.indexOf('=');
+            String k = eq >= 0 ? part.substring(0, eq) : part;
+            String v = eq >= 0 ? part.substring(eq + 1) : "";
+            try {
+                k = URLDecoder.decode(k, "UTF-8");
+                v = URLDecoder.decode(v, "UTF-8");
+            } catch (Exception ignored) {
+            }
+            out.put(k, v);
+        }
+        return out;
+    }
+
+    private static String fetchUrl(String urlStr) throws IOException {
+        java.net.HttpURLConnection conn = null;
+        InputStream in = null;
+        try {
+            java.net.URL url = new java.net.URL(urlStr);
+            conn = (java.net.HttpURLConnection) url.openConnection();
+            conn.setConnectTimeout(5000);
+            conn.setReadTimeout(7000);
+            conn.setRequestMethod("GET");
+            conn.setRequestProperty("User-Agent", "iDroidHybridStore/1.0");
+            conn.setRequestProperty("Accept", "application/json");
+            int code = conn.getResponseCode();
+            in = (code >= 200 && code < 300) ? conn.getInputStream() : conn.getErrorStream();
+            if (in == null) return "";
+            byte[] bytes = readAll(in);
+            return new String(bytes, StandardCharsets.UTF_8);
+        } finally {
+            closeQuietly(in);
+            if (conn != null) {
+                try { conn.disconnect(); } catch (Throwable ignored) {}
+            }
+        }
+    }
+
+    private static JSONArray extractAppleResults(String json) {
+        JSONArray out = new JSONArray();
+        try {
+            JSONObject root = new JSONObject(json);
+            // Apple RSS feed shape: {feed:{results:[...]}}
+            JSONObject feed = root.optJSONObject("feed");
+            if (feed != null) {
+                JSONArray results = feed.optJSONArray("results");
+                if (results != null) return results;
+            }
+            // iTunes search shape: {results:[...]}
+            JSONArray results = root.optJSONArray("results");
+            if (results != null) return results;
+        } catch (Throwable ignored) {
+        }
+        return out;
+    }
+
+    private String buildAppleTopJson(String query) {
+        try {
+            Map<String, String> q = parseQuery(query);
+            String country = q.containsKey("country") ? q.get("country") : "br";
+            if (!country.matches("[a-zA-Z]{2}")) country = "br";
+            String limit = q.containsKey("limit") ? q.get("limit") : "25";
+            if (!limit.matches("\\d{1,2}")) limit = "25";
+            String appsUrl = "https://rss.applemarketingtools.com/api/v2/" + country.toLowerCase(Locale.US) + "/apps/top-free/" + limit + "/apps.json";
+            String gamesUrl = "https://rss.applemarketingtools.com/api/v2/" + country.toLowerCase(Locale.US) + "/games/top-free/" + limit + "/games.json";
+            JSONArray apps = new JSONArray();
+            JSONArray games = new JSONArray();
+            try { apps = extractAppleResults(fetchUrl(appsUrl)); } catch (Throwable e) { Log.w(TAG, "apple top apps fetch failed", e); }
+            try { games = extractAppleResults(fetchUrl(gamesUrl)); } catch (Throwable e) { Log.w(TAG, "apple top games fetch failed", e); }
+            JSONObject root = new JSONObject();
+            root.put("ok", true);
+            root.put("apps", apps);
+            root.put("games", games);
+            return root.toString();
+        } catch (Throwable e) {
+            return "{\"ok\":false,\"apps\":[],\"games\":[]}";
+        }
+    }
+
+    private String buildAppleSearchJson(String query) {
+        try {
+            Map<String, String> q = parseQuery(query);
+            String term = q.containsKey("q") ? q.get("q") : "";
+            String country = q.containsKey("country") ? q.get("country") : "br";
+            if (!country.matches("[a-zA-Z]{2}")) country = "br";
+            String limit = q.containsKey("limit") ? q.get("limit") : "20";
+            if (!limit.matches("\\d{1,2}")) limit = "20";
+            if (term.trim().isEmpty()) return "{\"ok\":true,\"results\":[]}";
+            String url = "https://itunes.apple.com/search?media=software&entity=software&country=" + country.toLowerCase(Locale.US)
+                    + "&limit=" + limit + "&term=" + java.net.URLEncoder.encode(term, "UTF-8");
+            JSONArray results = new JSONArray();
+            try { results = extractAppleResults(fetchUrl(url)); } catch (Throwable e) { Log.w(TAG, "apple search fetch failed", e); }
+            JSONObject root = new JSONObject();
+            root.put("ok", true);
+            root.put("results", results);
+            return root.toString();
+        } catch (Throwable e) {
+            return "{\"ok\":false,\"results\":[]}";
+        }
+    }
     private static String readLine(InputStream in) throws IOException {
         ByteArrayOutputStream buf = new ByteArrayOutputStream(128);
         int b;

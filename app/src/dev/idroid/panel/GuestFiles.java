@@ -93,6 +93,7 @@ final class GuestFiles {
             Log.w(TAG, "CarPlay disabled for this boot: the guest services could not be prepared");
             CarPlay.stop();
         }
+        disableHeavyDaemons(root);
         shallowFramebuffer(root);
         timeZone(root, device);
         registry(c, root);
@@ -439,31 +440,80 @@ final class GuestFiles {
     }
 
     /**
+     * Disables heavy Apple daemons that are idle/useless on Android to speed up boot and
+     * reduce Cortex-A78 load/heat.
+     */
+    private static void disableHeavyDaemons(File root) {
+        String[] daemons = {
+                "com.apple.assistantd.plist",
+                "com.apple.photoanalysisd.plist",
+                "com.apple.mediaanalysisd.plist",
+                "com.apple.cloudd.plist",
+                "com.apple.analyticsd.plist",
+                "com.apple.suggestd.plist",
+                "com.apple.tipsd.plist"
+        };
+        File dir = new File(root, "System/Library/LaunchDaemons");
+        for (String name : daemons) {
+            File f = new File(dir, name);
+            if (f.exists() && !f.delete()) {
+                Log.w(TAG, "cannot disable heavy daemon " + name);
+            }
+        }
+    }
+
+    /**
      * Core Animation composites into an 8-bit framebuffer: a managed preference of the user,
      * CAEnableDeepFramebuffer false, which `fwprep data` writes into a Data volume it makes, and
      * this into one made before. Without it the firmware's display (extended colour) gets a
      * deep framebuffer, RGB10A8_2P_XR10 with its alpha in a plane of its own, whose pipelines
      * read that plane in place, which a GPU without VK_EXT_attachment_feedback_loop_layout
      * cannot (backboardd aborts), and whose 10-bit words the display shows as 8-bit ones.
-     * A file there with the key is left as it is.
+     * Also applies a light compositor/accessibility profile (Reduce Transparency) to cut
+     * real-time blur shader cost on Mali-G68 MC4 for a smoother Cover Sheet/CC/SpringBoard.
      */
     private static void shallowFramebuffer(File root) {
-        File f = new File(root, "private/var/Managed Preferences/mobile/.GlobalPreferences.plist");
-        String key = "CAEnableDeepFramebuffer";
+        // Global preferences: shallow framebuffer + reduce transparency for Mali-G68 compositing.
+        writeManagedBoolPlist(new File(root, "private/var/Managed Preferences/mobile/.GlobalPreferences.plist"),
+                new String[] {"CAEnableDeepFramebuffer", "ReduceTransparency"},
+                new boolean[] {false, true});
+        // Accessibility domain: reduce transparency (lighter compositor profile).
+        writeManagedBoolPlist(new File(root, "private/var/Managed Preferences/mobile/com.apple.Accessibility.plist"),
+                new String[] {"EnhancedBackgroundContrastEnabled"},
+                new boolean[] {true});
+    }
+
+    private static void writeManagedBoolPlist(File f, String[] keys, boolean[] values) {
         try {
-            if (f.exists() && new String(readAll(f), java.nio.charset.StandardCharsets.ISO_8859_1).contains(key)) return;
-            if (!f.getParentFile().isDirectory() && !f.getParentFile().mkdirs()) throw new IOException("no " + f.getParent());
-            String plist = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
-                    + "<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n"
-                    + "<plist version=\"1.0\">\n<dict>\n\t<key>" + key + "</key>\n\t<false/>\n</dict>\n</plist>\n";
+            if (f.exists()) {
+                String existing = new String(readAll(f), java.nio.charset.StandardCharsets.ISO_8859_1);
+                boolean hasAll = true;
+                for (String key : keys) {
+                    if (key == null) continue;
+                    if (!existing.contains("<key>" + key + "</key>")) { hasAll = false; break; }
+                }
+                if (hasAll) return;
+            }
+            File parent = f.getParentFile();
+            if (parent != null && !parent.isDirectory() && !parent.mkdirs())
+                throw new IOException("no " + parent);
+            StringBuilder plist = new StringBuilder(256);
+            plist.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
+            plist.append("<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n");
+            plist.append("<plist version=\"1.0\">\n<dict>\n");
+            for (int i = 0; i < keys.length && i < values.length; i++) {
+                plist.append("\t<key>").append(keys[i]).append("</key>\n");
+                plist.append(values[i] ? "\t<true/>\n" : "\t<false/>\n");
+            }
+            plist.append("</dict>\n</plist>\n");
             File fresh = new File(f.getPath() + ".new");
             try (OutputStream out = new FileOutputStream(fresh)) {
-                out.write(plist.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                out.write(plist.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
             }
             fresh.setReadable(true, false);
             if (!fresh.renameTo(f)) throw new IOException("cannot put " + f + " in place");
         } catch (IOException e) {
-            Log.w(TAG, "cannot set the framebuffer's depth", e);
+            Log.w(TAG, "cannot write managed plist " + f.getName(), e);
         }
     }
 

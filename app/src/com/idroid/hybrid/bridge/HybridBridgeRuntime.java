@@ -107,6 +107,15 @@ public final class HybridBridgeRuntime {
         if (generator != null) generator.scheduleSync(PACKAGE_REFRESH_DELAY_MS);
     }
 
+    /** Schedules a WebClip refresh (used after direct APK installs). */
+    public static void scheduleWebClipSync(long delayMs) {
+        HybridWebClipGenerator generator;
+        synchronized (HybridBridgeRuntime.class) {
+            generator = webClips;
+        }
+        if (generator != null) generator.scheduleSync(delayMs);
+    }
+
     /** Stops background pieces; intended for tests and orderly reinitialization. */
     public static synchronized void stop() {
         if (endpoint != null) {

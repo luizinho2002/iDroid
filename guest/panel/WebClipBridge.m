@@ -284,10 +284,13 @@ static void scanWebClips(void) {
     if (lastWebClipSignature && [lastWebClipSignature isEqual:signature]) return;
     BOOL first = lastWebClipSignature == nil;
     lastWebClipSignature = signature;
-    if (!first)
+    // Reload on changes and on first scan when clips already exist, so boot-time
+    // WebClips are not missed when SpringBoard loaded before the bridge.
+    if (!first || clips.count > 0) {
       dispatch_async(dispatch_get_main_queue(), ^{ reloadSpringBoardIcons(); });
-    NSLog(@"idroid-webclip-bridge: %lu hybrid WebClips loaded%s", (unsigned long)clips.count,
-          first ? " at startup" : "");
+    }
+    NSLog(@"idroid-webclip-bridge: %lu hybrid WebClips %s", (unsigned long)clips.count,
+          first ? "found at startup" : "reloaded");
   }
 }
 

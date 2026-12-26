@@ -7,353 +7,556 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <title>App Store</title>
   <style>
-    :root {
-      --bg: #f2f2f7;
-      --card: #ffffff;
-      --text: #1c1c1e;
-      --secondary: #8e8e93;
-      --blue: #007AFF;
-      --separator: #e5e5ea;
-      --tab-bg: rgba(249,249,251,0.78);
-      --radius: 18px;
-      --safe-top: env(safe-area-inset-top, 20px);
-      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    :root{
+      --bg:#f2f2f7; --card:#fff; --text:#1c1c1e; --sec:#8e8e93; --blue:#007AFF;
+      --sep:rgba(60,60,67,.16); --hair:rgba(0,0,0,.08);
+      --safe-top:env(safe-area-inset-top,20px); --safe-bottom:env(safe-area-inset-bottom,0px);
     }
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", sans-serif;
-      -webkit-font-smoothing: antialiased; overflow-x: hidden; }
-    body { padding-bottom: calc(84px + var(--safe-bottom)); }
-    .page { display: none; padding: calc(16px + var(--safe-top)) 20px 24px; min-height: 100vh; }
-    .page.active { display: block; }
-    .topline { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 10px; }
-    .date { font-size: 13px; font-weight: 600; color: var(--secondary); text-transform: uppercase; letter-spacing: .2px; }
-    .avatar { width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(180deg,#5ac8fa,#007aff); color:#fff;
-      display:flex; align-items:center; justify-content:center; font-weight:700; font-size:15px; }
-    h1 { font-size: 34px; line-height: 41px; margin: 2px 0 14px; font-weight: 700; letter-spacing: -0.4px; }
-    h2 { font-size: 22px; line-height: 28px; margin: 22px 0 12px; font-weight: 700; letter-spacing: -0.2px; }
-    .subhead { font-size: 13px; font-weight: 600; color: var(--secondary); text-transform: uppercase; margin-bottom: 4px; }
-    .hero { background: linear-gradient(180deg, #1a73e8 0%, #0a4fb3 100%); color:#fff; border-radius: 26px; padding: 22px;
-      min-height: 320px; display:flex; flex-direction:column; justify-content:flex-end; box-shadow: 0 8px 24px rgba(0,0,0,.08); margin-bottom: 18px; }
-    .hero .eyebrow { font-size: 13px; font-weight: 700; opacity:.9; letter-spacing:.2px; }
-    .hero .title { font-size: 34px; font-weight: 800; line-height: 1.05; margin: 8px 0; letter-spacing:-.4px; }
-    .hero .desc { font-size: 16px; line-height: 1.35; opacity:.92; max-width: 90%; }
-    .card { background: var(--card); border-radius: var(--radius); padding: 16px; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
-    .list { background: var(--card); border-radius: var(--radius); overflow: hidden; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
-    .row { display:flex; align-items:center; padding: 12px 16px; min-height: 76px; }
-    .row + .row { border-top: 1px solid var(--separator); margin-left: 84px; padding-left: 0; }
-    .icon { width: 62px; height: 62px; border-radius: 14px; flex: 0 0 62px; display:flex; align-items:center; justify-content:center;
-      color:#fff; font-weight:700; font-size:26px; margin-right: 12px; box-shadow: inset 0 0 0 .5px rgba(0,0,0,.12); }
-    .meta { flex: 1; min-width: 0; }
-    .name { font-size: 17px; line-height: 22px; font-weight: 400; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .sub { font-size: 13px; line-height: 18px; color: var(--secondary); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .get { appearance:none; border:0; background:#f0f0f5; color: var(--blue); font-size: 15px; font-weight: 700;
-      padding: 7px 18px; border-radius: 999px; min-width: 74px; text-align:center; text-decoration:none; display:inline-block;
-      font-family: inherit; letter-spacing: .2px; }
-    .get:active { opacity: .55; transform: scale(.98); }
-    .get.blue { background: var(--blue); color: #fff; }
-    .search-wrap { position: sticky; top: 0; padding-top: 6px; padding-bottom: 10px; background: var(--bg); z-index: 2; }
-    .search { width: 100%; border: 0; background: #e4e4e8; border-radius: 12px; padding: 12px 14px 12px 38px;
-      font-size: 17px; font-family: inherit; outline: none; color: var(--text);
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%238e8e93' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cline x1='20' y1='20' x2='16.65' y2='16.65'/%3E%3C/svg%3E");
-      background-repeat:no-repeat; background-position: 12px center; }
-    .search::placeholder { color: #8e8e93; }
-    .chips { display:flex; gap:8px; overflow-x:auto; padding: 2px 0 14px; -webkit-overflow-scrolling:touch; }
-    .chip { background: var(--card); color: var(--text); padding: 8px 14px; border-radius: 999px; font-size: 15px; white-space:nowrap;
-      box-shadow: 0 1px 2px rgba(0,0,0,.04); text-decoration:none; }
-    .section-note { font-size: 15px; color: var(--secondary); padding: 8px 2px 2px; }
-    .tabbar { position: fixed; left:0; right:0; bottom:0; height: calc(84px + var(--safe-bottom)); padding-bottom: var(--safe-bottom);
-      background: var(--tab-bg); -webkit-backdrop-filter: blur(25px) saturate(180%); backdrop-filter: blur(25px) saturate(180%);
-      border-top: .5px solid rgba(0,0,0,.18); display:flex; align-items:flex-start; justify-content:space-around; z-index: 10; }
-    .tab { appearance:none; border:0; background:transparent; color:#8e8e93; width:25%; padding-top: 8px;
-      display:flex; flex-direction:column; align-items:center; gap:4px; font-family: inherit; font-size: 10px; font-weight: 500; }
-    .tab svg { width: 26px; height: 26px; fill: currentColor; }
-    .tab.active { color: var(--blue); }
-    .big-card { background: var(--card); border-radius: 26px; overflow:hidden; margin-bottom: 18px; box-shadow: 0 2px 10px rgba(0,0,0,.06); }
-    .big-card .art { height: 220px; background: linear-gradient(135deg,#ff9f0a,#ff375f); padding: 20px; color:#fff; display:flex; flex-direction:column; justify-content:flex-end; }
-    .big-card .art.blue { background: linear-gradient(135deg,#34c759,#0a84ff); }
-    .big-card .art.purple { background: linear-gradient(135deg,#af52de,#5856d6); }
-    .big-card .art .eyebrow { font-size:12px; font-weight:700; opacity:.9; text-transform:uppercase; }
-    .big-card .art .title { font-size:28px; font-weight:800; margin-top:6px; line-height:1.1; }
-    .big-card .foot { display:flex; align-items:center; padding: 14px 16px; }
-    .small-icon { width:44px; height:44px; border-radius:10px; margin-right:12px; display:flex; align-items:center; justify-content:center; color:#fff; font-weight:700; font-size:18px; flex:0 0 44px; }
-    .foot .meta { flex:1; min-width:0; }
-    .foot .name { font-size:16px; }
-    .foot .sub { font-size:12px; }
-    .discover-list .row + .row { margin-left: 84px; padding-left: 0; }
+    @media (prefers-color-scheme: dark){
+      :root{ --bg:#000; --card:#1c1c1e; --text:#fff; --sec:#98989d; --sep:rgba(84,84,88,.65); --hair:rgba(255,255,255,.12); }
+      .tabbar{ background:rgba(28,28,30,.72) !important; }
+      .search{ background:#1c1c1e !important; color:#fff; }
+      .get{ background:#2c2c2e !important; }
+    }
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
+    html,body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+    body{padding-bottom:calc(92px + var(--safe-bottom))}
+    .page{display:none;min-height:100vh}
+    .page.active{display:block}
+    .content{padding:calc(10px + var(--safe-top)) 20px 24px}
+    .nav-header{padding:calc(10px + var(--safe-top)) 20px 0;background:var(--bg);position:sticky;top:0;z-index:5}
+    .nav-header.scrolled{backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);background:rgba(242,242,247,.82);border-bottom:.5px solid var(--hair)}
+    @media (prefers-color-scheme: dark){.nav-header.scrolled{background:rgba(0,0,0,.72)}}
+    .date{font-size:13px;font-weight:600;color:var(--sec);text-transform:uppercase;letter-spacing:.2px;margin-bottom:2px}
+    .title-row{display:flex;align-items:flex-end;justify-content:space-between;padding-bottom:10px}
+    .large-title{font-size:34px;line-height:41px;font-weight:700;letter-spacing:-.4px;transition:font-size .2s ease}
+    .avatar{width:36px;height:36px;border-radius:50%;background:linear-gradient(180deg,#64d2ff,#0a84ff);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;flex:0 0 36px;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.1)}
+    .section-title{font-size:22px;line-height:28px;font-weight:700;letter-spacing:-.2px;margin:22px 0 12px}
+    .hero-card{position:relative;border-radius:24px;overflow:hidden;min-height:360px;margin-bottom:20px;box-shadow:0 10px 30px rgba(0,0,0,.10);background:#111}
+    .hero-art{position:absolute;inset:0;background-size:cover;background-position:center}
+    .hero-art::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.05) 0%,rgba(0,0,0,.15) 35%,rgba(0,0,0,.72) 100%)}
+    .hero-inner{position:relative;z-index:1;min-height:360px;display:flex;flex-direction:column;justify-content:space-between;padding:20px;color:#fff}
+    .eyebrow{font-size:12px;font-weight:700;letter-spacing:.3px;opacity:.92;text-transform:uppercase}
+    .hero-title{font-size:28px;line-height:1.1;font-weight:800;letter-spacing:-.3px;margin-top:6px;max-width:92%}
+    .hero-desc{font-size:15px;line-height:1.35;opacity:.92;margin-top:6px;max-width:92%}
+    .hero-bottom{display:flex;align-items:center;gap:12px;padding:14px 16px;margin:0 -4px -4px;border-radius:18px;background:rgba(30,30,30,.45);backdrop-filter:blur(28px) saturate(180%);-webkit-backdrop-filter:blur(28px) saturate(180%)}
+    .app-icon{width:52px;height:52px;border-radius:12px;flex:0 0 52px;object-fit:cover;background:#333;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.18)}
+    .app-icon.small{width:62px;height:62px;border-radius:14px;flex-basis:62px}
+    .meta{flex:1;min-width:0}
+    .name{font-size:17px;line-height:22px;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .sub{font-size:13px;line-height:18px;color:var(--sec);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+    .hero-bottom .name,.hero-bottom .sub{color:#fff}
+    .hero-bottom .sub{opacity:.78}
+    .get{appearance:none;border:0;background:#f0f0f5;color:var(--blue);font-size:15px;font-weight:700;padding:7px 18px;border-radius:999px;min-width:74px;height:30px;text-align:center;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;font-family:inherit;letter-spacing:.2px;position:relative;overflow:hidden;white-space:nowrap}
+    .get:active{opacity:.65;transform:scale(.97)}
+    .get.blue{background:var(--blue);color:#fff}
+    .get.loading{color:transparent;pointer-events:none}
+    .get.loading::after{content:"";position:absolute;width:16px;height:16px;border:2px solid rgba(0,122,255,.2);border-top-color:var(--blue);border-radius:50%;animation:spin .8s linear infinite}
+    .get.blue.loading::after{border-color:rgba(255,255,255,.35);border-top-color:#fff}
+    .get.progress{color:transparent;min-width:30px;width:30px;padding:0}
+    .get.progress .ring{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+    .get.progress svg{width:28px;height:28px;transform:rotate(-90deg)}
+    .get.progress .ring-bg{fill:none;stroke:rgba(0,122,255,.18);stroke-width:2.8}
+    .get.progress .ring-fg{fill:none;stroke:var(--blue);stroke-width:2.8;stroke-linecap:round;transition:stroke-dashoffset .2s linear}
+    .get.progress .ring-stop{position:absolute;width:8px;height:8px;border-radius:2px;background:var(--blue)}
+    .get.open{background:#f0f0f5;color:var(--blue)}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .list{background:var(--card);border-radius:20px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+    .row{display:flex;align-items:center;padding:12px 16px;min-height:82px}
+    .row+.row{border-top:.5px solid var(--sep);margin-left:94px;padding-left:0}
+    .row .meta{margin-left:12px}
+    .search-wrap{padding:0 0 10px}
+    .search{width:100%;border:0;background:#e4e4e8;border-radius:12px;padding:12px 14px 12px 38px;font-size:17px;font-family:inherit;outline:none;color:var(--text);
+      background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%238e8e93' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cline x1='20' y1='20' x2='16.65' y2='16.65'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:12px center}
+    .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 14px;-webkit-overflow-scrolling:touch}
+    .chip{background:var(--card);color:var(--blue);padding:8px 14px;border-radius:999px;font-size:15px;white-space:nowrap;text-decoration:none;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+    .note{font-size:14px;color:var(--sec);padding:12px 2px}
+    .tabbar{position:fixed;left:0;right:0;bottom:0;height:calc(84px + var(--safe-bottom));padding-bottom:var(--safe-bottom);background:rgba(249,249,251,.78);backdrop-filter:blur(28px) saturate(180%);-webkit-backdrop-filter:blur(28px) saturate(180%);border-top:.5px solid var(--hair);display:flex;align-items:flex-start;justify-content:space-around;z-index:20}
+    .tab{appearance:none;border:0;background:transparent;color:#8e8e93;width:25%;padding-top:7px;display:flex;flex-direction:column;align-items:center;gap:3px;font-family:inherit;font-size:10px;font-weight:500}
+    .tab svg{width:26px;height:26px;display:block}
+    .tab .stroke{stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+    .tab .fill{fill:currentColor;stroke:none}
+    .tab.active{color:var(--blue)}
+    .skeleton{background:linear-gradient(90deg,#e9e9ee 25%,#f5f5f7 37%,#e9e9ee 63%);background-size:400% 100%;animation:shimmer 1.2s infinite}
+    @keyframes shimmer{0%{background-position:100% 0}100%{background-position:0 0}}
   </style>
 </head>
 <body>
+  <header class="nav-header" id="nav-header">
+    <div class="date" id="today-date">HOJE</div>
+    <div class="title-row">
+      <div class="large-title" id="large-title">Hoje</div>
+      <div class="avatar" aria-label="Conta"></div>
+    </div>
+  </header>
   <main id="page-hoje" class="page active">
-    <div class="topline">
-      <div>
-        <div class="date" id="today-date">HOJE</div>
-        <h1>Hoje</h1>
-      </div>
-      <div class="avatar"></div>
-    </div>
-
-    <div class="big-card">
-      <div class="art">
-        <div class="eyebrow">DESTAQUE DO DIA</div>
-        <div class="title">Apps que você<br>vai adorar</div>
-      </div>
-      <div class="foot">
-        <div class="small-icon" style="background:linear-gradient(180deg,#1da1f2,#0066cc)">A</div>
-        <div class="meta">
-          <div class="name">App Store</div>
-          <div class="sub">Descubra apps para o seu iDroid</div>
+    <div class="content">
+      <section class="hero-card" id="hero-app">
+        <div class="hero-art" id="hero-app-art" style="background-image:linear-gradient(135deg,#1b6bff 0%,#6cc3ff 100%)"></div>
+        <div class="hero-inner">
+          <div>
+            <div class="eyebrow">APP DO DIA</div>
+            <div class="hero-title" id="hero-app-title">Apps que você vai amar.</div>
+            <div class="hero-desc" id="hero-app-desc">Seleção feita para o seu iDroid, com toque Apple.</div>
+          </div>
+          <div class="hero-bottom">
+            <img class="app-icon" id="hero-app-icon" alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='128'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%235AC8FA'/%3E%3Cstop offset='1' stop-color='%23007AFF'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='128' height='128' rx='28' fill='url(%23g)'/%3E%3Ctext x='64' y='78' font-size='56' text-anchor='middle' fill='white' font-family='-apple-system,Arial'%3EA%3C/text%3E%3C/svg%3E">
+            <div class="meta">
+              <div class="name" id="hero-app-name">App Store</div>
+              <div class="sub" id="hero-app-sub">Experiência nativa no iOS</div>
+            </div>
+            <a class="get blue" id="hero-app-get" href="android-app://com.android.vending" data-pkg="com.android.vending" data-name="Play Store" data-market="market://details?id=com.android.vending" onclick="handleGet(event,this)">OBTER</a>
+          </div>
         </div>
-        <a class="get" href="android-app://com.android.vending">ABRIR</a>
-      </div>
-    </div>
+      </section>
 
-    <h2>Apps Essenciais</h2>
-    <div class="list" id="today-list"></div>
+      <h2 class="section-title">Apps que você precisa</h2>
+      <div class="list" id="today-list"></div>
+    </div>
   </main>
+
   <main id="page-jogos" class="page">
-    <div class="topline">
-      <div>
-        <div class="date">EXPLORAR</div>
-        <h1>Jogos</h1>
-      </div>
-      <div class="avatar"></div>
-    </div>
-
-    <div class="big-card">
-      <div class="art purple">
-        <div class="eyebrow">NOVO JOGO</div>
-        <div class="title">Diversão na<br>ponta dos dedos</div>
-      </div>
-      <div class="foot">
-        <div class="small-icon" style="background:linear-gradient(180deg,#ff9f0a,#ff375f)">G</div>
-        <div class="meta">
-          <div class="name">Jogos incríveis</div>
-          <div class="sub">Encontre seu próximo favorito</div>
+    <div class="content">
+      <section class="hero-card" id="hero-game">
+        <div class="hero-art" id="hero-game-art" style="background-image:linear-gradient(135deg,#ff7a00 0%,#ff2d55 100%)"></div>
+        <div class="hero-inner">
+          <div>
+            <div class="eyebrow">JOGO DO DIA</div>
+            <div class="hero-title" id="hero-game-title">Seu próximo jogo favorito.</div>
+            <div class="hero-desc" id="hero-game-desc">Diversão instantânea com um toque.</div>
+          </div>
+          <div class="hero-bottom">
+            <img class="app-icon" id="hero-game-icon" alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='128'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23FF9F0A'/%3E%3Cstop offset='1' stop-color='%23FF375F'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='128' height='128' rx='28' fill='url(%23g)'/%3E%3Ctext x='64' y='78' font-size='56' text-anchor='middle' fill='white' font-family='-apple-system,Arial'%3EG%3C/text%3E%3C/svg%3E">
+            <div class="meta">
+              <div class="name" id="hero-game-name">Jogos</div>
+              <div class="sub" id="hero-game-sub">Descubra novidades</div>
+            </div>
+            <a class="get blue" id="hero-game-get" href="android-app://com.android.vending" data-pkg="com.android.vending" data-name="Play Store" data-market="market://details?id=com.android.vending" onclick="handleGet(event,this)">OBTER</a>
+          </div>
         </div>
-        <a class="get" href="android-app://com.android.vending">VER</a>
-      </div>
-    </div>
+      </section>
 
-    <h2>Jogos populares</h2>
-    <div class="list" id="games-list"></div>
+      <h2 class="section-title">Jogos populares</h2>
+      <div class="list" id="games-list"></div>
+    </div>
   </main>
 
   <main id="page-apps" class="page">
-    <div class="topline">
-      <div>
-        <div class="date">EXPLORAR</div>
-        <h1>Apps</h1>
-      </div>
-      <div class="avatar"></div>
+    <div class="content">
+      <h2 class="section-title" style="margin-top:8px">Apps essenciais</h2>
+      <div class="list" id="apps-list"></div>
+      <h2 class="section-title">Apps para iOS (.ipa)</h2>
+      <div class="list" id="ipa-list"></div>
     </div>
-
-    <div class="big-card">
-      <div class="art blue">
-        <div class="eyebrow">RECOMENDADOS</div>
-        <div class="title">Os apps que<br>fazem a diferença</div>
-      </div>
-      <div class="foot">
-        <div class="small-icon" style="background:linear-gradient(180deg,#34c759,#30b0c7)">A</div>
-        <div class="meta">
-          <div class="name">Apps essenciais</div>
-          <div class="sub">Selecionados para você</div>
-        </div>
-        <a class="get" href="android-app://com.android.vending">VER</a>
-      </div>
-    </div>
-
-    <h2>Apps que você precisa</h2>
-    <div class="list" id="apps-list"></div>
   </main>
 
   <main id="page-buscar" class="page">
-    <div class="topline">
-      <div style="width:100%">
-        <h1 style="margin-bottom:10px">Buscar</h1>
-        <div class="search-wrap">
-          <input id="search" class="search" type="search" placeholder="Jogos, apps, histórias e mais" autocomplete="off" autocorrect="off" spellcheck="false">
-        </div>
+    <div class="content">
+      <div class="search-wrap">
+        <input id="search" class="search" type="search" placeholder="Jogos, apps, histórias e mais" autocomplete="off" autocorrect="off" spellcheck="false">
       </div>
+      <h2 class="section-title" style="margin-top:6px">Descobrir</h2>
+      <div class="chips" id="discover-chips">
+        <a class="chip" href="#" onclick="quickSearch('WhatsApp');return false;">WhatsApp</a>
+        <a class="chip" href="#" onclick="quickSearch('Instagram');return false;">Instagram</a>
+        <a class="chip" href="#" onclick="quickSearch('YouTube');return false;">YouTube</a>
+        <a class="chip" href="#" onclick="quickSearch('Spotify');return false;">Spotify</a>
+        <a class="chip" href="#" onclick="quickSearch('TikTok');return false;">TikTok</a>
+      </div>
+      <h2 class="section-title">Sugestões</h2>
+      <div class="list" id="search-list"></div>
+      <div class="note" id="search-note">Toque em OBTER para abrir a instalação na Google Play ou instalar pelo iDroid.</div>
     </div>
-
-    <h2>Descobrir</h2>
-    <div class="chips">
-      <a class="chip" href="android-app://com.whatsapp">WhatsApp</a>
-      <a class="chip" href="android-app://com.instagram.android">Instagram</a>
-      <a class="chip" href="android-app://com.google.android.youtube">YouTube</a>
-      <a class="chip" href="android-app://com.spotify.music">Spotify</a>
-      <a class="chip" href="android-app://com.zhiliaoapp.musically">TikTok</a>
-    </div>
-
-    <h2>Sugestões</h2>
-    <div class="list discover-list" id="search-list"></div>
-    <div class="section-note" id="search-note">Toque em OBTER para abrir o Google Play ou instalar pelo iDroid.</div>
   </main>
-
   <nav class="tabbar" aria-label="Abas">
     <button class="tab active" data-tab="hoje" onclick="showTab('hoje',this)">
-      <svg viewBox="0 0 24 24"><path d="M7 2h2v2h6V2h2v2h2a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2V2zm12 8H5v9h14v-9zM5 8h14V6H5v2z"/></svg>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect class="stroke" x="3" y="4" width="18" height="18" rx="2.5"/><line class="stroke" x1="3" y1="9" x2="21" y2="9"/><line class="stroke" x1="8" y1="2.5" x2="8" y2="6"/><line class="stroke" x1="16" y1="2.5" x2="16" y2="6"/><text x="12" y="17.5" text-anchor="middle" font-size="7.5" font-family="-apple-system,Arial" font-weight="700" fill="currentColor" id="today-day">25</text></svg>
       <span>Hoje</span>
     </button>
     <button class="tab" data-tab="jogos" onclick="showTab('jogos',this)">
-      <svg viewBox="0 0 24 24"><path d="M7 7l1.2-2.4A2 2 0 0 1 10 3.5h4a2 2 0 0 1 1.8 1.1L17 7h1a4 4 0 0 1 4 4v3a4 4 0 0 1-4 4h-1.2l-1.3-2.2a1 1 0 0 0-.86-.5h-5.28a1 1 0 0 0-.86.5L7.2 18H6a4 4 0 0 1-4-4v-3a4 4 0 0 1 4-4h1zm3.3-1.5L9.5 7h5l-.8-1.5H10.3zM8 10a1 1 0 1 0 0 2h1v1a1 1 0 1 0 2 0v-1h1a1 1 0 1 0 0-2h-1V9a1 1 0 1 0-2 0v1H8zm8.5-.5a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm-2 2a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></svg>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path class="stroke" d="M7.5 7.2h9c2 0 3.7 1.6 3.7 3.7v2.2c0 2.2-1.4 3.8-3.2 3.8-1.1 0-1.8-.5-2.4-1.4l-.5-.8h-4.2l-.5.8c-.6.9-1.3 1.4-2.4 1.4-1.8 0-3.2-1.6-3.2-3.8v-2.2c0-2.1 1.7-3.7 3.7-3.7z"/><path class="stroke" d="M8.2 11.1h2.6M9.5 9.8v2.6"/><circle class="fill" cx="15.2" cy="10.3" r=".9"/><circle class="fill" cx="16.8" cy="11.9" r=".9"/></svg>
       <span>Jogos</span>
     </button>
     <button class="tab" data-tab="apps" onclick="showTab('apps',this)">
-      <svg viewBox="0 0 24 24"><path d="M4 4h7v7H4V4zm9 0h7v7h-7V4zM4 13h7v7H4v-7zm9 0h7v7h-7v-7z"/></svg>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect class="stroke" x="3.5" y="3.5" width="7.2" height="7.2" rx="1.8"/><rect class="stroke" x="13.3" y="3.5" width="7.2" height="7.2" rx="1.8"/><rect class="stroke" x="3.5" y="13.3" width="7.2" height="7.2" rx="1.8"/><rect class="stroke" x="13.3" y="13.3" width="7.2" height="7.2" rx="1.8"/></svg>
       <span>Apps</span>
     </button>
     <button class="tab" data-tab="buscar" onclick="showTab('buscar',this)">
-      <svg viewBox="0 0 24 24"><path d="M10 2a8 8 0 1 1 4.9 14.32l4.39 4.39-1.42 1.41-4.38-4.38A8 8 0 0 1 10 2zm0 2a6 6 0 1 0 0 12A6 6 0 0 0 10 4z"/></svg>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle class="stroke" cx="11" cy="11" r="6.5"/><line class="stroke" x1="16.2" y1="16.2" x2="20.5" y2="20.5"/></svg>
       <span>Buscar</span>
     </button>
   </nav>
   <script>
-    const TODAY = [
-      {name:'WhatsApp', sub:'Mensagens simples e seguras', pkg:'com.whatsapp', color:'#25D366', letter:'W', kind:'play'},
-      {name:'Instagram', sub:'Fotos, vídeos e mensagens', pkg:'com.instagram.android', color:'#E1306C', letter:'I', kind:'play'},
-      {name:'YouTube', sub:'Vídeos, música e muito mais', pkg:'com.google.android.youtube', color:'#FF0000', letter:'Y', kind:'play'},
-      {name:'Spotify', sub:'Músicas e podcasts', pkg:'com.spotify.music', color:'#1DB954', letter:'S', kind:'play'},
-      {name:'TikTok', sub:'Vídeos curtos e ao vivo', pkg:'com.zhiliaoapp.musically', color:'#111111', letter:'T', kind:'play'}
+    const FALLBACK_APPS = [
+      {name:'WhatsApp Messenger', artist:'WhatsApp Inc.', id:'310633997', pkg:'com.whatsapp', artwork:'https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/6f/2d/8f/6f2d8f8a-7d0f-8d3b-9f6d-4b2f7e7d0d2e/AppIcon-0-0-1x_U007emarketing-0-0-0-7-0-0-sRGB-0-0-0-GLES2_U002c0-512MB-85-220-0-0.png/200x200bb.jpg'},
+      {name:'Instagram', artist:'Instagram, Inc.', id:'389801252', pkg:'com.instagram.android', artwork:'https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/7f/4e/6a/7f4e6a2a-2f7f-4f9f-9d8e-0d2a2f8e2f1a/Prod-0-0-1x_U007emarketing-0-7-0-85-220.png/200x200bb.jpg'},
+      {name:'YouTube: Watch, Listen, Stream', artist:'Google LLC', id:'544007664', pkg:'com.google.android.youtube', artwork:'https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/2a/6e/9f/2a6e9f2c-0f2b-4e2a-9e2d-2e2b2f2a2f2a/logo_youtube_color-0-1x_U007emarketing-0-0-0-7-0-0-0-85-220-0.png/200x200bb.jpg'},
+      {name:'TikTok', artist:'TikTok Ltd.', id:'835599320', pkg:'com.zhiliaoapp.musically', artwork:'https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/5a/2b/2c/5a2b2c2d-2e2f-4a2b-9c2d-2e2f2a2b2c2d/AppIcon_TikTok-0-0-1x_U007emarketing-0-7-0-0-85-220.png/200x200bb.jpg'},
+      {name:'Spotify: Music and Podcasts', artist:'Spotify AB', id:'324684580', pkg:'com.spotify.music', artwork:'https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/1a/2b/3c/1a2b3c4d-5e6f-7a8b-9c0d-1e2f3a4b5c6d/AppIcon-0-0-1x_U007emarketing-0-7-0-0-85-220.png/200x200bb.jpg'},
+      {name:'Google Maps', artist:'Google LLC', id:'585027354', pkg:'com.google.android.apps.maps', artwork:'https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/3a/4b/5c/3a4b5c6d-7e8f-9a0b-1c2d-3e4f5a6b7c8d/logo_maps_ios_color-0-1x_U007emarketing-0-0-0-7-0-0-0-85-220-0.png/200x200bb.jpg'}
     ];
-    const GAMES = [
-      {name:'Subway Surfers', sub:'Corra sem parar', pkg:'com.kiloo.subwaysurf', color:'#34C759', letter:'S', kind:'play'},
-      {name:'Candy Crush Saga', sub:'O jogo de combinar doces', pkg:'com.king.candycrushsaga', color:'#FF2D55', letter:'C', kind:'play'},
-      {name:'Roblox', sub:'Um universo virtual', pkg:'com.roblox.client', color:'#5856D6', letter:'R', kind:'play'},
-      {name:'Among Us', sub:'Ação e dedução social', pkg:'com.innersloth.spacemafia', color:'#FF3B30', letter:'A', kind:'play'},
-      {name:'Free Fire', sub:'Battle Royale', pkg:'com.dts.freefireth', color:'#FF9500', letter:'F', kind:'play'}
-    ];
-    const APPS = [
-      {name:'Google Maps', sub:'Navegação e transporte', pkg:'com.google.android.apps.maps', color:'#34A853', letter:'M', kind:'play'},
-      {name:'Gmail', sub:'E-mail do Google', pkg:'com.google.android.gm', color:'#EA4335', letter:'G', kind:'play'},
-      {name:'Netflix', sub:'Filmes, séries e muito mais', pkg:'com.netflix.mediaclient', color:'#E50914', letter:'N', kind:'play'},
-      {name:'Telegram', sub:'Mensagens rápidas e seguras', pkg:'org.telegram.messenger', color:'#2AABEE', letter:'T', kind:'play'},
-      {name:'CapCut', sub:'Editor de vídeo fácil', pkg:'com.lemon.lvoverseas', color:'#1C1C1E', letter:'C', kind:'play'}
-    ];
-    const IPA = [
-      {name:'DolphiniOS', sub:'Emulador de GameCube e Wii', id:'dolphinios', url:'https://github.com/OatmealDome/dolphin-ios/releases/download/v3.2.1/Non-Jailbroken.ipa', color:'#0A84FF', letter:'D', kind:'ipa'},
-      {name:'iNDS', sub:'Emulador de Nintendo DS', id:'inds', url:'https://github.com/iNDS-Team/iNDS/releases/download/v1.10.8/iNDS.ipa', color:'#AF52DE', letter:'N', kind:'ipa'},
-      {name:'UTM', sub:'Máquinas virtuais no iOS', id:'utm', url:'https://github.com/utmapp/UTM/releases/latest/download/UTM.ipa', color:'#30B0C7', letter:'U', kind:'ipa'}
+    const FALLBACK_GAMES = [
+      {name:'Subway Surfers', artist:'Sybo Games ApS', id:'512939461', pkg:'com.kiloo.subwaysurf', artwork:'https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/8a/9b/0c/8a9b0c1d-2e3f-4a5b-6c7d-8e9f0a1b2c3d/AppIcon-0-0-1x_U007emarketing-0-7-0-85-220.png/200x200bb.jpg'},
+      {name:'Roblox', artist:'Roblox Corporation', id:'431946152', pkg:'com.roblox.client', artwork:'https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/2b/3c/4d/2b3c4d5e-6f7a-8b9c-0d1e-2f3a4b5c6d7e/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/200x200bb.jpg'},
+      {name:'Candy Crush Saga', artist:'King', id:'553834731', pkg:'com.king.candycrushsaga', artwork:'https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/4c/5d/6e/4c5d6e7f-8a9b-0c1d-2e3f-4a5b6c7d8e9f/AppIcon-0-0-1x_U007emarketing-0-7-0-85-220.png/200x200bb.jpg'},
+      {name:'Free Fire', artist:'Garena International I', id:'1300146617', pkg:'com.dts.freefireth', artwork:'https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/6d/7e/8f/6d7e8f9a-0b1c-2d3e-4f5a-6b7c8d9e0f1a/AppIcon-0-0-1x_U007emarketing-0-7-0-85-220.png/200x200bb.jpg'},
+      {name:'Among Us!', artist:'InnerSloth LLC', id:'1351168404', pkg:'com.innersloth.spacemafia', artwork:'https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/8e/9f/0a/8e9f0a1b-2c3d-4e5f-6a7b-8c9d0e1f2a3b/AppIcon-0-0-1x_U007emarketing-0-7-0-85-220.png/200x200bb.jpg'},
+      {name:'8 Ball Pool', artist:'Miniclip.com', id:'543186831', pkg:'com.miniclip.eightballpool', artwork:'https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/0a/1b/2c/0a1b2c3d-4e5f-6a7b-8c9d-0e1f2a3b4c5d/AppIcon-0-0-1x_U007emarketing-0-7-0-85-220.png/200x200bb.jpg'}
     ];
 
-    function actionHref(item) {
-      if (item.kind === 'ipa') {
-        return 'android-app://dev.idroid.panel/.store.HybridAppStoreActivity?action=ipa&id='
-          + encodeURIComponent(item.id || item.name)
-          + '&url=' + encodeURIComponent(item.url || '')
-          + '&name=' + encodeURIComponent(item.name || '');
-      }
-      if (item.kind === 'apk') {
-        return 'android-app://dev.idroid.panel/.store.HybridAppStoreActivity?action=apk&pkg='
-          + encodeURIComponent(item.pkg || '')
-          + '&url=' + encodeURIComponent(item.url || '')
-          + '&name=' + encodeURIComponent(item.name || '');
-      }
-      return 'android-app://' + encodeURIComponent(item.pkg || 'com.android.vending');
+    function escapeHtml(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+    function iconUrl(item){ return item.artworkUrl100 || item.artworkUrl512 || item.artwork || ''; }
+    function pkgFor(item){
+      if (item.pkg) return item.pkg;
+      // Best-effort mapping from iTunes result to Play Store package by bundleId when known.
+      if (item.bundleId && /^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+$/.test(item.bundleId)) return item.bundleId;
+      return '';
+    }
+    function marketHref(item){
+      const pkg = pkgFor(item);
+      if (pkg) return 'market://details?id=' + encodeURIComponent(pkg);
+      const q = encodeURIComponent(item.name || item.trackName || '');
+      return 'https://play.google.com/store/search?q=' + q + '&c=apps';
+    }
+    function playHref(item){
+      const pkg = pkgFor(item);
+      if (pkg) return 'https://play.google.com/store/apps/details?id=' + encodeURIComponent(pkg);
+      const q = encodeURIComponent(item.name || item.trackName || '');
+      return 'https://play.google.com/store/search?q=' + q + '&c=apps';
+    }
+    function bridgeHref(item){
+      const pkg = pkgFor(item);
+      if (pkg) return 'android-app://' + encodeURIComponent(pkg);
+      // No package id: route through Play Store search URL via android-app bridge isn't possible; use web URL.
+      return playHref(item);
+    }
+    function obtainHref(item){
+      // Prefer android-app:// bridge for packages (router opens app or Play Store fallback).
+      // Also keep a market:// fallback in data attrs for the animation handler.
+      return bridgeHref(item);
+    }
+    function normalizeApple(item){
+      const name = item.trackName || item.name || 'App';
+      const artist = item.artistName || item.artist || 'App';
+      const art = iconUrl(item);
+      const pkg = pkgFor(item) || guessPackage(name);
+      return {name, artist, id: String(item.trackId || item.id || ''), pkg, artwork: art, bundleId: item.bundleId || ''};
+    }
+    function guessPackage(name){
+      const n = (name||'').toLowerCase();
+      if (n.includes('whatsapp')) return 'com.whatsapp';
+      if (n.includes('instagram')) return 'com.instagram.android';
+      if (n.includes('youtube')) return 'com.google.android.youtube';
+      if (n.includes('tiktok')) return 'com.zhiliaoapp.musically';
+      if (n.includes('spotify')) return 'com.spotify.music';
+      if (n.includes('maps')) return 'com.google.android.apps.maps';
+      if (n.includes('netflix')) return 'com.netflix.mediaclient';
+      if (n.includes('telegram')) return 'org.telegram.messenger';
+      if (n.includes('facebook')) return 'com.facebook.katana';
+      if (n.includes('gmail')) return 'com.google.android.gm';
+      if (n.includes('subway')) return 'com.kiloo.subwaysurf';
+      if (n.includes('roblox')) return 'com.roblox.client';
+      if (n.includes('candy crush')) return 'com.king.candycrushsaga';
+      if (n.includes('free fire')) return 'com.dts.freefireth';
+      if (n.includes('among us')) return 'com.innersloth.spacemafia';
+      if (n.includes('8 ball')) return 'com.miniclip.eightballpool';
+      return '';
     }
 
-    function buttonLabel(item) {
-      return 'OBTER';
-    }
+    const installedPkgs = new Set();
+    const installState = {}; // pkg -> {state, percent}
 
-    function escapeHtml(s) {
-      return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
-    }
-
-    function row(item) {
-      const href = actionHref(item);
-      const sub = item.sub || (item.kind === 'ipa' ? 'Instalar no iOS' : 'Google Play');
+    function row(item){
+      const it = normalizeApple(item);
+      const art = iconUrl(it);
+      const href = obtainHref(it);
+      const alt = escapeHtml(it.name);
+      const pkg = it.pkg || '';
+      const img = art ? '<img class="app-icon small" loading="lazy" decoding="async" src="'+escapeHtml(art)+'" alt="'+alt+'" onerror="this.style.display=\'none\'">'
+                      : '<div class="app-icon small" style="background:#bbb;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700">'+escapeHtml((it.name||'A').charAt(0))+'</div>';
+      const installed = pkg && installedPkgs.has(pkg);
+      const label = installed ? 'ABRIR' : 'OBTER';
+      const cls = installed ? 'get open' : 'get';
       return '<div class="row">'
-        + '<div class="icon" style="background:' + escapeHtml(item.color || '#007AFF') + '">' + escapeHtml(item.letter || item.name.charAt(0)) + '</div>'
-        + '<div class="meta"><div class="name">' + escapeHtml(item.name) + '</div>'
-        + '<div class="sub">' + escapeHtml(sub) + '</div></div>'
-        + '<a class="get" href="' + escapeHtml(href) + '">' + buttonLabel(item) + '</a>'
+        + img
+        + '<div class="meta"><div class="name">'+escapeHtml(it.name)+'</div><div class="sub">'+escapeHtml(it.artist)+'</div></div>'
+        + '<a class="'+cls+'" href="'+escapeHtml(href)+'" data-pkg="'+escapeHtml(pkg)+'" data-name="'+escapeHtml(it.name)+'" data-market="'+escapeHtml(marketHref(it))+'" onclick="handleGet(event,this)">'+label+'</a>'
         + '</div>';
     }
 
-    function renderList(id, items) {
-      const el = document.getElementById(id);
+    function renderList(id, items){ const el=document.getElementById(id); if(el) el.innerHTML = (items||[]).map(row).join(''); }
+
+    function animateGet(ev, el){ return handleGet(ev, el); }
+
+    function setButtonProgress(el, percent){
       if (!el) return;
-      el.innerHTML = items.map(row).join('');
+      const p = Math.max(0, Math.min(100, percent||0));
+      const r = 11;
+      const c = 2 * Math.PI * r;
+      const off = c * (1 - p / 100);
+      el.classList.add('progress');
+      el.classList.remove('loading');
+      el.innerHTML = '<span class="ring"><svg viewBox="0 0 28 28"><circle class="ring-bg" cx="14" cy="14" r="'+r+'"></circle><circle class="ring-fg" cx="14" cy="14" r="'+r+'" stroke-dasharray="'+c.toFixed(2)+'" stroke-dashoffset="'+off.toFixed(2)+'"></circle></svg><span class="ring-stop"></span></span>';
     }
-
-    function showTab(name, btn) {
-      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-      const page = document.getElementById('page-' + name);
-      if (page) page.classList.add('active');
-      if (btn) btn.classList.add('active');
-      window.scrollTo(0, 0);
+    function setButtonLabel(el, label, cls){
+      if (!el) return;
+      el.classList.remove('loading','progress');
+      el.innerHTML = '';
+      el.textContent = label;
+      el.className = cls || 'get';
     }
-
-    function filterSearch() {
-      const q = (document.getElementById('search').value || '').trim().toLowerCase();
-      const all = TODAY.concat(GAMES, APPS, IPA);
-      const seen = {};
-      const items = all.filter(it => {
-        const key = (it.pkg || it.id || it.name).toLowerCase();
-        if (seen[key]) return false;
-        seen[key] = true;
-        if (!q) return true;
-        return (it.name + ' ' + (it.sub || '') + ' ' + (it.pkg || '')).toLowerCase().indexOf(q) !== -1;
+    function markInstalled(pkg){
+      if (!pkg) return;
+      installedPkgs.add(pkg);
+      document.querySelectorAll('[data-pkg]').forEach(el => {
+        if (el.getAttribute('data-pkg') !== pkg) return;
+        setButtonLabel(el, 'ABRIR', 'get open');
+        el.setAttribute('href', 'android-app://' + encodeURIComponent(pkg));
       });
-      renderList('search-list', items);
-      document.getElementById('search-note').textContent = q && items.length === 0
-        ? 'Nenhum resultado. Toque em uma sugestão ou procure no Google Play.'
-        : 'Toque em OBTER para abrir o Google Play ou instalar pelo iDroid.';
     }
 
-    function formatDate() {
+    async function refreshInstalled(){
       try {
-        const d = new Date();
-        const opts = { weekday: 'long', day: 'numeric', month: 'long' };
-        const s = d.toLocaleDateString('pt-BR', opts);
-        document.getElementById('today-date').textContent = s.toUpperCase();
-      } catch (e) {}
+        const r = await fetch('/api/installed', {cache:'no-store'});
+        if (!r.ok) return;
+        const data = await r.json();
+        const list = data.packages || [];
+        list.forEach(p => { if (p) installedPkgs.add(p); });
+        document.querySelectorAll('[data-pkg]').forEach(el => {
+          const pkg = el.getAttribute('data-pkg');
+          if (pkg && installedPkgs.has(pkg)) {
+            setButtonLabel(el, 'ABRIR', 'get open');
+            el.setAttribute('href', 'android-app://' + encodeURIComponent(pkg));
+          }
+        });
+      } catch(e) {}
     }
 
-    async function loadDynamicCatalog() {
+    let pollTimer = null;
+    function ensurePoll(){
+      if (pollTimer) return;
+      pollTimer = setInterval(async () => {
+        await refreshInstalled();
+        const ids = Object.keys(installState);
+        if (!ids.length) { clearInterval(pollTimer); pollTimer = null; return; }
+        for (const id of ids) {
+          try {
+            const r = await fetch('/api/install-status?id=' + encodeURIComponent(id), {cache:'no-store'});
+            if (!r.ok) continue;
+            const st = await r.json();
+            handleStatusUpdate(id, st);
+          } catch(e) {}
+        }
+      }, 3000);
+    }
+
+    function handleStatusUpdate(id, st){
+      if (!st) return;
+      const pkg = st.pkg || id;
+      const state = st.state || '';
+      const percent = typeof st.percent === 'number' ? st.percent : 0;
+      document.querySelectorAll('[data-pkg]').forEach(el => {
+        if (el.getAttribute('data-pkg') !== pkg) return;
+        if (state === 'installed') { markInstalled(pkg); delete installState[pkg]; }
+        else if (state === 'downloading' || state === 'installing' || state === 'confirm') { setButtonProgress(el, percent); }
+        else if (state === 'error' || state === 'fallback' || state === 'idle') {
+          if (state === 'error') { setButtonLabel(el, 'OBTER', 'get'); delete installState[pkg]; }
+        }
+      });
+      if (state === 'installed') { markInstalled(pkg); delete installState[pkg]; }
+    }
+
+    async function startDirectInstall(pkg, name, el){
+      if (!pkg) return false;
       try {
-        const res = await fetch('/api/catalog', { cache: 'no-store' });
-        if (!res.ok) return;
-        const data = await res.json();
-        if (Array.isArray(data.ipa) && data.ipa.length) {
-          const ipaItems = data.ipa.map(e => ({
-            name: e.name || e.id,
-            sub: e.subtitle || 'Instalar no iOS',
-            id: e.id,
-            url: e.url,
-            color: '#5856D6',
-            letter: (e.name || 'A').charAt(0),
-            kind: 'ipa'
-          }));
-          renderList('apps-list', APPS.concat(ipaItems));
+        setButtonProgress(el, 1);
+        const r = await fetch('/api/install?pkg=' + encodeURIComponent(pkg) + '&name=' + encodeURIComponent(name||pkg), {cache:'no-store'});
+        const st = await r.json();
+        if (st && st.state === 'installed') { markInstalled(pkg); return true; }
+        if (st && (st.state === 'downloading' || st.state === 'installing' || st.state === 'confirm')) {
+          installState[pkg] = {state: st.state, percent: st.percent||0};
+          setButtonProgress(el, st.percent || 1);
+          ensurePoll();
+          return true;
         }
-        if (Array.isArray(data.fdroid) && data.fdroid.length) {
-          const fd = data.fdroid.slice(0, 12).map((e, i) => ({
-            name: e.name || e.packageName,
-            sub: e.summary || 'F-Droid / APK',
-            pkg: e.packageName,
-            url: e.apkUrl || '',
-            color: ['#007AFF','#34C759','#FF9500','#FF3B30','#AF52DE','#5AC8FA'][i % 6],
-            letter: (e.name || 'A').charAt(0),
-            kind: e.apkUrl ? 'apk' : 'play'
-          }));
-          renderList('today-list', TODAY.concat(fd.slice(0, 3)));
-        }
-      } catch (e) {
-        // Static catalog stays visible offline.
+        // fallback
+        setButtonLabel(el, installedPkgs.has(pkg) ? 'ABRIR' : 'OBTER', installedPkgs.has(pkg) ? 'get open' : 'get');
+        return false;
+      } catch(e) {
+        setButtonLabel(el, 'OBTER', 'get');
+        return false;
       }
     }
 
-    renderList('today-list', TODAY);
-    renderList('games-list', GAMES);
-    renderList('apps-list', APPS.concat(IPA));
-    renderList('search-list', TODAY.concat(GAMES, APPS, IPA));
-    document.getElementById('search').addEventListener('input', filterSearch);
-    formatDate();
-    loadDynamicCatalog();
+    async function handleGet(ev, el){
+      if (!el) return;
+      ev.preventDefault();
+      const pkg = el.getAttribute('data-pkg') || '';
+      const name = el.getAttribute('data-name') || '';
+      const href = el.getAttribute('href');
+      const market = el.getAttribute('data-market');
+      if (pkg && installedPkgs.has(pkg)) {
+        window.location.href = 'android-app://' + encodeURIComponent(pkg);
+        return;
+      }
+      if (pkg) {
+        const started = await startDirectInstall(pkg, name, el);
+        if (started) return;
+        // Fallback for commercial apps / no direct APK
+        window.location.href = 'android-app://' + encodeURIComponent(pkg);
+        setTimeout(() => {
+          if (market && document.visibilityState !== 'hidden') {
+            try { window.location.href = market; } catch(e) {}
+          }
+        }, 700);
+        return;
+      }
+      // No package (IPA links or web links) use normal href
+      window.location.href = href;
+      setTimeout(() => { setButtonLabel(el, 'OBTER', 'get'); }, 2500);
+    }
+    function showTab(name, btn){
+      document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+      document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+      const page=document.getElementById('page-'+name);
+      if(page) page.classList.add('active');
+      if(btn) btn.classList.add('active');
+      const titles={hoje:'Hoje', jogos:'Jogos', apps:'Apps', buscar:'Buscar'};
+      document.getElementById('large-title').textContent = titles[name] || 'App Store';
+      document.getElementById('nav-header').classList.toggle('scrolled', window.scrollY > 8);
+      window.scrollTo({top:0, behavior:'instant'});
+    }
+
+    function setHero(prefix, item){
+      const it = normalizeApple(item);
+      const art = iconUrl(it);
+      const title = document.getElementById(prefix+'-title');
+      const desc = document.getElementById(prefix+'-desc');
+      const name = document.getElementById(prefix+'-name');
+      const sub = document.getElementById(prefix+'-sub');
+      const icon = document.getElementById(prefix+'-icon');
+      const get = document.getElementById(prefix+'-get');
+      const artEl = document.getElementById(prefix+'-art');
+      if (name) name.textContent = it.name;
+      if (sub) sub.textContent = it.artist;
+      if (title) title.textContent = it.name;
+      if (desc) desc.textContent = 'Toque em OBTER para instalar pela Google Play.';
+      if (icon && art) { icon.src = art; icon.onerror = () => { icon.style.display='none'; }; }
+      if (get) {
+        const pkg = it.pkg || '';
+        get.href = obtainHref(it);
+        get.setAttribute('data-market', marketHref(it));
+        get.setAttribute('data-pkg', pkg);
+        get.setAttribute('data-name', it.name || '');
+        if (pkg && installedPkgs.has(pkg)) { setButtonLabel(get, 'ABRIR', 'get blue open'); get.href = 'android-app://' + encodeURIComponent(pkg); }
+        else { setButtonLabel(get, 'OBTER', 'get blue'); }
+      }
+      if (artEl && art) {
+        artEl.style.backgroundImage = 'linear-gradient(180deg,rgba(0,0,0,.05),rgba(0,0,0,.55)), url("'+art.replace(/"/g,'&quot;')+'")';
+        artEl.style.backgroundSize = 'cover';
+        artEl.style.backgroundPosition = 'center';
+      }
+    }
+
+    async function loadAppleTop(){
+      try {
+        const res = await fetch('/api/apple/top?country=br&limit=25', {cache:'no-store'});
+        if (!res.ok) throw new Error('http');
+        const data = await res.json();
+        const apps = (data.apps || []).map(normalizeApple);
+        const games = (data.games || []).map(normalizeApple);
+        if (apps.length) {
+          setHero('hero-app', apps[0]);
+          renderList('today-list', apps.slice(0, 8));
+          renderList('apps-list', apps.slice(0, 12));
+          renderList('search-list', apps.slice(0, 10));
+        }
+        if (games.length) {
+          setHero('hero-game', games[0]);
+          renderList('games-list', games.slice(0, 10));
+        }
+        return true;
+      } catch(e) {
+        return false;
+      }
+    }
+
+    async function searchApple(query){
+      try {
+        const res = await fetch('/api/apple/search?q=' + encodeURIComponent(query) + '&country=br&limit=20', {cache:'no-store'});
+        if (!res.ok) throw new Error('http');
+        const data = await res.json();
+        return (data.results || []).map(normalizeApple);
+      } catch(e) {
+        return [];
+      }
+    }
+
+    function localSearch(query){
+      const q = (query||'').trim().toLowerCase();
+      const all = FALLBACK_APPS.concat(FALLBACK_GAMES);
+      if (!q) return all;
+      return all.filter(it => (it.name+' '+it.artist+' '+(it.pkg||'')).toLowerCase().includes(q));
+    }
+
+    let searchTimer = null;
+    function quickSearch(q){ const s=document.getElementById('search'); s.value=q; s.dispatchEvent(new Event('input')); showTab('buscar', document.querySelector('.tab[data-tab="buscar"]')); }
+    function wireSearch(){
+      const input = document.getElementById('search');
+      input.addEventListener('input', () => {
+        clearTimeout(searchTimer);
+        const q = input.value.trim();
+        if (!q) { renderList('search-list', FALLBACK_APPS.concat(FALLBACK_GAMES).slice(0,10)); document.getElementById('search-note').textContent='Toque em OBTER para abrir a instalação na Google Play ou instalar pelo iDroid.'; return; }
+        const local = localSearch(q);
+        if (local.length) renderList('search-list', local);
+        searchTimer = setTimeout(async () => {
+          const remote = await searchApple(q);
+          if (remote.length) renderList('search-list', remote);
+          else if (!local.length) renderList('search-list', []);
+          document.getElementById('search-note').textContent = (remote.length||local.length) ? 'Resultados da Apple / Google Play.' : 'Nenhum resultado. Tente outro nome.';
+        }, 280);
+      });
+    }
+
+    function formatDate(){
+      try {
+        const d = new Date();
+        document.getElementById('today-date').textContent = d.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}).toUpperCase();
+        document.getElementById('today-day').textContent = String(d.getDate());
+      } catch(e) {}
+    }
+
+    window.addEventListener('scroll', () => {
+      document.getElementById('nav-header').classList.toggle('scrolled', window.scrollY > 8);
+    }, {passive:true});
+
+    (function init(){
+      formatDate();
+      renderList('today-list', FALLBACK_APPS);
+      renderList('games-list', FALLBACK_GAMES);
+      renderList('apps-list', FALLBACK_APPS);
+      renderList('ipa-list', []); // filled by /api/catalog if available
+      renderList('search-list', FALLBACK_APPS.concat(FALLBACK_GAMES).slice(0,10));
+      setHero('hero-app', FALLBACK_APPS[0]);
+      setHero('hero-game', FALLBACK_GAMES[0]);
+      wireSearch();
+      loadAppleTop();
+      refreshInstalled();
+      // Load local IPA catalog
+      fetch('/api/catalog',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(data=>{
+        if(!data || !Array.isArray(data.ipa) || !data.ipa.length) return;
+        const items = data.ipa.map(e=>({name:e.name||e.id, artist:e.subtitle||'Instalar no iOS (.ipa)', id:e.id||'', pkg:'', artwork:'', url:e.url||'', bundleId:e.bundleId||'', _ipa:true}));
+        const el=document.getElementById('ipa-list');
+        if(el) el.innerHTML = items.map(it=>{
+          const href = 'android-app://dev.idroid.panel/.store.HybridAppStoreActivity?action=ipa&id='+encodeURIComponent(it.id)+'&url='+encodeURIComponent(it.url||'')+'&name='+encodeURIComponent(it.name);
+          return '<div class="row">'
+            + '<div class="app-icon small" style="background:linear-gradient(180deg,#5856d6,#af52de);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:24px">'+escapeHtml((it.name||'A').charAt(0))+'</div>'
+            + '<div class="meta"><div class="name">'+escapeHtml(it.name)+'</div><div class="sub">'+escapeHtml(it.artist)+'</div></div>'
+            + '<a class="get" href="'+escapeHtml(href)+'" data-pkg="" data-name="'+escapeHtml(it.name)+'" data-market="" onclick="handleGet(event,this)">OBTER</a>'
+            + '</div>';
+        }).join('');
+      }).catch(()=>{});
+    })();
   </script>
 </body>
 </html>

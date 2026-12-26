@@ -355,6 +355,7 @@ Log.w(TAG, "cannot create WebClips directory " + webClips);
 return new SyncResult(true, apps.size(), 0, 0, 0, 0, apps.size(),
 System.currentTimeMillis() - startedAt);
 }
+makeReadable(webClips, true);
 File stateFile = HybridStorage.webClipStateFile(app);
 JSONObject stateRoot = HybridStorage.loadJson(stateFile);
 boolean schemaChanged = stateRoot.optInt("version", 1) != STATE_VERSION;
@@ -382,8 +383,11 @@ byte[] plist = buildInfoPlist(entry).getBytes(StandardCharsets.UTF_8);
 byte[] icon = renderIcon(entry);
 if (!bundle.isDirectory() && !bundle.mkdirs() && !bundle.isDirectory())
 throw new IOException("cannot create " + bundle);
+makeReadable(bundle, true);
 HybridStorage.writeAtomic(new File(bundle, ICON_FILE), icon);
 HybridStorage.writeAtomic(new File(bundle, INFO_FILE), plist);
+makeReadable(new File(bundle, ICON_FILE), false);
+makeReadable(new File(bundle, INFO_FILE), false);
 if (!putState(newEntries, entry))
 throw new IOException("cannot record webclip state");
 if (existed) updated++;
@@ -444,6 +448,15 @@ Log.w(TAG, "cannot record webclip state for " + entry.packageName, e);
 return false;
 }
 }
+    private static void makeReadable(File file, boolean directory) {
+        if (file == null) return;
+        try {
+            android.system.Os.chmod(file.getPath(), directory ? 0755 : 0644);
+        } catch (Throwable ignored) {
+            // Best effort: guest reads host-owned files through the idroid mount.
+        }
+    }
+
 private static String buildInfoPlist(AppEntry entry) {
         String url = entry.url != null && !entry.url.isEmpty()
                 ? entry.url : HybridUrlRouter.SCHEME + "://" + entry.packageName;
