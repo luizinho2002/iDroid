@@ -142,7 +142,7 @@ static APerformanceHintSession* (*g_hint_create)(APerformanceHintManager*, const
 static int (*g_hint_update_target)(APerformanceHintSession*, int64_t);
 static int (*g_hint_report_work)(APerformanceHintSession*, int64_t);
 static APerformanceHintSession* g_hint_session;
-static int64_t g_hint_target_ns = 8333333LL;  // 120 Hz default until iOS reports its rate (g_lock)
+static int64_t g_hint_target_ns = 16666667LL;  // 60 Hz safe fallback until iOS/display reports a rate (g_lock)
 static int64_t g_hint_applied_ns;             // the target the session was told (listener thread)
 static _Atomic float g_display_rate;          // live presented display refresh rate in Hz (0: unset)
 

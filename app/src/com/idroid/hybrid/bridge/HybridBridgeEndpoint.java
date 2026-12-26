@@ -145,8 +145,11 @@ public final class HybridBridgeEndpoint {
 
             final AtomicInteger threadNumber = new AtomicInteger();
             ThreadFactory factory = runnable -> {
-                Thread thread = new Thread(runnable,
-                        "hybrid-bridge-" + threadNumber.incrementAndGet());
+                Thread thread = new Thread(() -> {
+                    android.os.Process.setThreadPriority(
+                            android.os.Process.THREAD_PRIORITY_URGENT_DISPLAY);
+                    runnable.run();
+                }, "hybrid-bridge-" + threadNumber.incrementAndGet());
                 thread.setDaemon(true);
                 return thread;
             };
@@ -155,8 +158,11 @@ public final class HybridBridgeEndpoint {
             workers = new ThreadPoolExecutor(2, 2, 30L, TimeUnit.SECONDS,
                     new ArrayBlockingQueue<>(8), factory);
             running = true;
-            Thread accept = new Thread(() -> acceptLoop(socket, serverSocket),
-                    "hybrid-bridge");
+            Thread accept = new Thread(() -> {
+                android.os.Process.setThreadPriority(
+                        android.os.Process.THREAD_PRIORITY_URGENT_DISPLAY);
+                acceptLoop(socket, serverSocket);
+            }, "hybrid-bridge");
             accept.setDaemon(true);
             accept.start();
         }

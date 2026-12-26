@@ -96,7 +96,8 @@ public final class HybridMediaSync {
             thread.start();
             handler = new Handler(thread.getLooper());
         }
-        handler.post(this::firstLook);
+        // Delay the first batch sync after boot to keep A78 cores free for iOS boot.
+        handler.postDelayed(this::firstLook, 60_000L);
     }
 
     /** Stops polling and saves any pending copy state. */

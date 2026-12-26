@@ -16,6 +16,7 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import android.os.Process;
 import android.util.Log;
 
 import com.idroid.hybrid.lifecycle.HybridProcessSuspender;
@@ -28,14 +29,15 @@ import dev.idroid.panel.R;
 /**
  * Keeps the hybrid lock ready while iDroid runs without showing the custom Android lock UI.
  * When the screen turns off it applies a smart guest pause (SIGSTOP); when the screen turns on
- * it resumes (SIGCONT) and runs the silent {@link FaceUnlockEngine} so the official iOS Cover
- * Sheet can be unlocked by the host camera. The iOS guest renders its own native lock screen.
+ * it resumes (SIGCONT) immediately and runs the silent {@link FaceUnlockEngine} for a short
+ * window so the official iOS Cover Sheet can be unlocked by the host camera.
  */
 public final class HybridLockScreenService extends Service {
     private static final String TAG = "iDroidHybrid";
     private static final String CHANNEL_ONGOING = "hybrid_lock_ongoing";
     private static final int NOTIFICATION_ONGOING = 4210;
     private static final long ACTION_DELAY_MS = 140L;
+    private static final long FACE_UNLOCK_WINDOW_MS = 1_200L;
 
     private static volatile boolean requested;
     private static volatile boolean locked;
@@ -45,6 +47,8 @@ public final class HybridLockScreenService extends Service {
     private final HybridProcessSuspender suspender = new HybridProcessSuspender();
     private FaceUnlockEngine faceEngine;
     private boolean receiverRegistered;
+
+    private final Runnable stopFaceTask = this::stopFaceUnlock;
 
     private final FaceUnlockEngine.Callback faceCallback = new FaceUnlockEngine.Callback() {
         @Override
@@ -65,7 +69,6 @@ public final class HybridLockScreenService extends Service {
     };
 
     private final Runnable pauseTask = this::pauseGuestSmart;
-    private final Runnable resumeTask = this::resumeGuestAndUnlockSilently;
 
     private final BroadcastReceiver screenReceiver = new BroadcastReceiver() {
         @Override
@@ -74,13 +77,14 @@ public final class HybridLockScreenService extends Service {
             String action = intent.getAction();
             if (Intent.ACTION_SCREEN_OFF.equals(action)) {
                 locked = true;
-                main.removeCallbacks(resumeTask);
+                stopFaceUnlock();
                 main.removeCallbacks(pauseTask);
                 main.postDelayed(pauseTask, ACTION_DELAY_MS);
             } else if (Intent.ACTION_SCREEN_ON.equals(action)) {
                 main.removeCallbacks(pauseTask);
-                main.removeCallbacks(resumeTask);
-                main.postDelayed(resumeTask, ACTION_DELAY_MS);
+                // SIGCONT immediately so ikernel is active before the user's first touch.
+                resumeGuestNow();
+                startFaceUnlockSilentlyForWindow();
             } else if (Intent.ACTION_USER_PRESENT.equals(action)) {
                 onUnlocked();
             }
@@ -186,6 +190,7 @@ public final class HybridLockScreenService extends Service {
         final File home = m.hybridHomeDir();
         if (home == null) return;
         new Thread(() -> {
+            Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND);
             try {
                 suspender.suspendGuest(home);
             } catch (RuntimeException e) {
@@ -194,28 +199,45 @@ public final class HybridLockScreenService extends Service {
         }, "hybrid-lock-pause").start();
     }
 
-    private void resumeGuestAndUnlockSilently() {
-        stopFaceUnlock();
-        new Thread(() -> {
+    /** Resumes guest immediately on screen-on before any other work. */
+    private void resumeGuestNow() {
+        Thread t = new Thread(() -> {
             try {
                 suspender.resumeAll("screen-on");
+                // Also resume any stopped guest left by another suspender instance.
+                suspender.resumeOrphanedStopped();
             } catch (RuntimeException e) {
                 Log.w(TAG, "guest resume failed", e);
             }
-        }, "hybrid-lock-resume").start();
-        if (locked) startFaceUnlockSilently();
+        }, "hybrid-lock-resume");
+        t.setPriority(Thread.NORM_PRIORITY + 1);
+        t.start();
     }
 
-    private void startFaceUnlockSilently() {
-        if (faceEngine == null) faceEngine = new Camera2FaceUnlockEngine(this, faceCallback);
-        try {
-            faceEngine.start();
-        } catch (RuntimeException e) {
-            Log.w(TAG, "cannot start silent face unlock", e);
-        }
+    private void startFaceUnlockSilentlyForWindow() {
+        stopFaceUnlock();
+        if (!locked) return;
+        Thread t = new Thread(() -> {
+            Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND);
+            main.post(() -> {
+                if (faceEngine == null) faceEngine = new Camera2FaceUnlockEngine(
+                        HybridLockScreenService.this, faceCallback);
+                try {
+                    faceEngine.start();
+                    // Limit camera to a short window to avoid CPU/GPU contention during unlock blur.
+                    main.removeCallbacks(stopFaceTask);
+                    main.postDelayed(stopFaceTask, FACE_UNLOCK_WINDOW_MS);
+                } catch (RuntimeException e) {
+                    Log.w(TAG, "cannot start silent face unlock", e);
+                }
+            });
+        }, "hybrid-face-unlock");
+        t.setDaemon(true);
+        t.start();
     }
 
     private void stopFaceUnlock() {
+        main.removeCallbacks(stopFaceTask);
         if (faceEngine != null) {
             try {
                 faceEngine.stop();
@@ -228,7 +250,6 @@ public final class HybridLockScreenService extends Service {
     @Override
     public void onDestroy() {
         main.removeCallbacks(pauseTask);
-        main.removeCallbacks(resumeTask);
         stopFaceUnlock();
         if (receiverRegistered) {
             try {

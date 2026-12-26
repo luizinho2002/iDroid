@@ -670,6 +670,7 @@ final class PanelView extends SurfaceView implements SurfaceHolder.Callback, Pan
 
     @Override
     public void surfaceCreated(SurfaceHolder holder) {
+        applyPreferredFrameRate(holder);
         boolean hasExternal;
         synchronized (lock) {
             surfaceReady = true;
@@ -691,6 +692,7 @@ final class PanelView extends SurfaceView implements SurfaceHolder.Callback, Pan
 
     @Override
     public void surfaceChanged(SurfaceHolder holder, int format, int width, int height) {
+        applyPreferredFrameRate(holder);
         boolean hasExternal;
         synchronized (lock) {
             hasExternal = externalHolder != null;
@@ -707,6 +709,18 @@ final class PanelView extends SurfaceView implements SurfaceHolder.Callback, Pan
         draw();
         removeCallbacks(settle);
         if (!hasExternal) postOnAnimation(settle);
+    }
+
+    /** Locks the panel surface to 120Hz when the display supports it (A34 5G / Mali-G68). */
+    private static void applyPreferredFrameRate(SurfaceHolder holder) {
+        if (Build.VERSION.SDK_INT < 30 || holder == null) return;
+        Surface surface = holder.getSurface();
+        if (surface == null || !surface.isValid()) return;
+        try {
+            surface.setFrameRate(120f, Surface.FRAME_RATE_COMPATIBILITY_DEFAULT);
+        } catch (RuntimeException ignored) {
+            // Some devices reject frame-rate hints; keep the default swap path.
+        }
     }
 
     /**

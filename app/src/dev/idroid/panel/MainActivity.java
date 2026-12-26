@@ -424,6 +424,7 @@ public class MainActivity extends Activity {
         };
         Kernel.onEnd = end;
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        applyPreferredHighRefreshMode();
         // The whole screen, under the system bars and around a camera cutout, as the
         // phone's own panel goes around its.
         if (Build.VERSION.SDK_INT >= 28) configureDisplayCutout();
@@ -1338,6 +1339,28 @@ public class MainActivity extends Activity {
         bluetooth.input();
     }
 
+    /** Picks the highest-refresh display mode at native resolution (e.g. 120Hz on A34 5G). */
+    private void applyPreferredHighRefreshMode() {
+        if (Build.VERSION.SDK_INT < 23) return;
+        android.view.Display display = getDisplay();
+        if (display == null) return;
+        android.view.Display.Mode[] modes = display.getSupportedModes();
+        if (modes == null || modes.length == 0) return;
+        android.view.Display.Mode current = display.getMode();
+        int width = current.getPhysicalWidth();
+        int height = current.getPhysicalHeight();
+        android.view.Display.Mode best = null;
+        for (android.view.Display.Mode mode : modes) {
+            if (mode.getPhysicalWidth() != width || mode.getPhysicalHeight() != height) continue;
+            if (best == null || mode.getRefreshRate() > best.getRefreshRate()) best = mode;
+        }
+        if (best == null || best.getModeId() == current.getModeId()) return;
+        WindowManager.LayoutParams attrs = getWindow().getAttributes();
+        if (attrs.preferredDisplayModeId == best.getModeId()) return;
+        attrs.preferredDisplayModeId = best.getModeId();
+        getWindow().setAttributes(attrs);
+    }
+
     /**
      * One UI (Samsung DeX above all) keeps the Meta key's shortcuts for itself: Meta+Tab, +D,
      * +N, +Space... never reach the app. macOS's Command key is that key, so the Mac asks for
@@ -1357,6 +1380,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        applyPreferredHighRefreshMode();
         if (!isFinishing() && (AppLanguage.needsRefresh(this)
                 || appliedThemeMode != ThemePrefs.mode(this))) {
             if (pendingQuickActions) {

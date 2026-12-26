@@ -55,8 +55,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
  */
 public final class HybridWebClipGenerator {
     private static final String TAG = "iDroidHybrid";
-    private static final int ICON_SIZE = 512;
-    private static final int STATE_VERSION = 2;
+    private static final int ICON_SIZE = 192;
+    private static final int STATE_VERSION = 3;
     private static final String WEB_CLIP_PREFIX = "com.apple.webclip.idroid.";
     private static final String WEB_CLIP_SUFFIX = ".webclip";
     private static final String ICON_FILE = "icon.png";
@@ -161,7 +161,8 @@ public final class HybridWebClipGenerator {
             thread.start();
             handler = new Handler(thread.getLooper());
         }
-        scheduleSync(1_000L);
+        // Delay the first batch sync after boot to keep A78 cores free for iOS boot.
+        scheduleSync(60_000L);
     }
 
     public void stop() {
